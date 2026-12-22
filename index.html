@@ -796,6 +796,15 @@ function restoreState(){
   let st=null;
   try{ st = JSON.parse(localStorage.getItem(STATE_KEY)); }catch(e){ return false; }
   if(!st || !st.loc || !Array.isArray(st.fields) || !st.fields.length) return false;
+  // Migration: Der frühere Demo-Standard (1000 Wp, 6°, 800 W, Schatten
+  // 09:30–17:00) wurde automatisch gespeichert und soll die neuen
+  // Standardwerte (800 Wp, 35°, ohne WR-Limit/Verschattung) nicht überdecken.
+  if(st.fields.length===1){
+    const f = st.fields[0];
+    if(+f.wp===1000 && +f.tilt===6 && +f.inverterW===800 &&
+       String(f.shadeBefore ?? "")==="09:30" && String(f.shadeAfter ?? "")==="17:00" &&
+       +f.shadeFactor===15) return false;
+  }
   $("lat").value = st.loc.lat ?? ""; $("lon").value = st.loc.lon ?? "";
   $("loss").value = st.loc.loss ?? "10"; $("interval").value = st.loc.interval ?? "30";
   if(st.lang && I18N[st.lang]) lang = st.lang;
