@@ -110,3 +110,7 @@ technische Entscheidungen.
 ## License
 
 [MIT](LICENSE) © 2026 IrradianceForge contributors
+
+## Buy me coffee
+
+[![Support me on Ko-fi](https://shields.io)](https://ko-fi.com)
