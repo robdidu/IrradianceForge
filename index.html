@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="IrradianceForge – Home Assistant YAML generator for solar yield forecasts via Open-Meteo global_tilted_irradiance.">
+<title>IrradianceForge v0.1</title>
+<style>
+:root{
+  --bg:#f4f6fa; --panel:#ffffff; --panel2:#eef1f6; --text:#1a2233; --muted:#5b6478;
+  --accent:#0e7a4a; --accent-soft:#e2f3ea; --border:#d7dce6; --code-bg:#0f172a; --code-text:#d8e3f5;
+  --danger:#b3261e; --shadow:0 2px 10px rgba(20,30,60,.08); --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0d1117; --panel:#161b24; --panel2:#1d2531; --text:#e6ebf4; --muted:#98a2b8;
+    --accent:#3fd08a; --accent-soft:#12331f; --border:#2b3444; --code-bg:#0a0e16; --code-text:#cfe0f5;
+    --danger:#ff6b61; --shadow:0 2px 12px rgba(0,0,0,.45);
+  }
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;overflow-x:hidden}
+main>*{min-width:0;max-width:100%}
+header{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;
+  padding:1rem clamp(1rem,4vw,2.5rem);background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10}
+.brand{display:flex;align-items:center;gap:.65rem}
+.brand .logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#ffb300,#0e7a4a);
+  display:grid;place-items:center;color:#fff;font-size:1.25rem}
+.brand h1{font-size:1.25rem;margin:0;letter-spacing:-.01em}
+.brand small{display:block;color:var(--muted);font-weight:400;font-size:.78rem}
+.ver{font-size:.65rem;font-weight:700;color:var(--muted);border:1px solid var(--border);border-radius:99px;
+  padding:.08rem .42rem;vertical-align:middle;letter-spacing:.02em}
+.headctrls{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.langswitch{display:flex;border:1px solid var(--border);border-radius:9px;overflow:hidden}
+.langswitch button{all:unset;cursor:pointer;padding:.35rem .6rem;font-size:.8rem;font-weight:600;color:var(--muted)}
+.langswitch button.active{background:var(--accent);color:#fff}
+main{max-width:1100px;margin:0 auto;padding:clamp(1rem,3vw,2rem);display:grid;gap:1.25rem}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.25rem}
+.card h2{margin:0 0 1rem;font-size:1.05rem;display:flex;align-items:center;gap:.5rem}
+.grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.grid>*{min-width:0;max-width:100%}
+label{display:block;font-size:.82rem;font-weight:600;color:var(--muted);margin-bottom:.3rem}
+input,select{width:100%;padding:.55rem .7rem;border:1px solid var(--border);border-radius:9px;
+  background:var(--panel2);color:var(--text);font:inherit;font-size:.95rem}
+input:focus{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+.hint{font-size:.78rem;color:var(--muted);margin:.35rem 0 0}
+.hint.ok{color:var(--accent)}
+.hint.err{color:var(--danger)}
+button.btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:.45rem;padding:.6rem 1.1rem;border-radius:10px;
+  font-weight:600;font-size:.92rem;background:var(--accent);color:#fff;transition:filter .15s}
+button.btn:hover{filter:brightness(1.1)}
+button.btn.ghost{background:var(--accent-soft);color:var(--accent)}
+button.btn.outline{background:transparent;border:1px solid var(--border);color:var(--text)}
+button.btn.big{width:100%;justify-content:center;padding:.85rem;font-size:1.05rem}
+/* Aktionsleiste: Generieren füllt die Reihe, Reset rechts daneben;
+   auf schmalen Displays bricht es sauber untereinander um */
+.genrow{display:flex;gap:.7rem;flex-wrap:wrap;align-items:stretch}
+.genrow .gen-main{flex:1 1 280px;width:auto;padding-left:1.4rem;padding-right:1.4rem}
+.genrow .gen-reset{flex:0 0 auto;justify-content:center}
+@media (max-width:639px){ .genrow .gen-main{flex:1 1 100%} .genrow .gen-reset{flex:1 1 100%} }
+.field-card{border:1px dashed var(--border);border-radius:12px;padding:1rem;margin-top:1rem;background:var(--panel2)}
+.field-card .field-head{display:flex;justify-content:space-between;align-items:center;gap:.6rem;cursor:pointer;user-select:none;border-radius:8px}
+.field-card .field-head:hover{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.field-card .field-head .head-main{display:flex;align-items:baseline;gap:.55rem;flex-wrap:wrap;min-width:0}
+.field-card .field-head strong{font-size:.95rem;flex:none}
+.field-card .field-head .summary{font-size:.8rem;font-weight:500;color:var(--muted);overflow-wrap:anywhere}
+.field-card .caret{flex:none;font-size:.8rem;color:var(--accent)}
+.field-card.collapsed .grid,.field-card.collapsed .shade,.field-card.collapsed .body-hint{display:none}
+.field-card.collapsed .field-head{margin-bottom:0}
+/* Modulfeld-Formular: Zeile 1 Name+Wp, Zeile 2 Tilt+Azimut,
+   WR-Limit eigene volle Zeile, <640px alles untereinander */
+.field-grid{display:grid;gap:1rem;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.field-grid>*{min-width:0;max-width:100%}
+.field-grid .g-full{grid-column:1 / -1}
+@media (max-width:639px){ .field-grid{grid-template-columns:minmax(0,1fr)} }
+button.rm{all:unset;cursor:pointer;color:var(--danger);font-size:.85rem;font-weight:600;padding:.25rem .5rem;border-radius:7px}
+button.rm:hover{background:color-mix(in srgb,var(--danger) 12%,transparent)}
+.quick{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem}
+.quick button{all:unset;cursor:pointer;font-size:.75rem;font-weight:600;padding:.3rem .6rem;border-radius:7px;
+  background:var(--panel);border:1px solid var(--border);color:var(--muted)}
+.quick button:hover{border-color:var(--accent);color:var(--accent)}
+.shade{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-top:.9rem;
+  border-top:1px solid var(--border);padding-top:.9rem}
+.shade>*{min-width:0;max-width:100%}
+.output .box{background:var(--code-bg);border-radius:12px;padding:1rem;overflow:auto;max-height:520px;max-width:100%}
+.output pre{margin:0;color:var(--code-text);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:.8rem;line-height:1.5;white-space:pre;overflow-x:auto;max-width:100%}
+.actions{display:flex;gap:.7rem;flex-wrap:wrap;margin-top:1rem}
+.howto code{background:var(--panel2);padding:.1rem .4rem;border-radius:5px;font-size:.85em}
+.guides{display:grid;gap:.7rem;margin-top:.9rem}
+.guide{border:1px dashed var(--border);border-radius:12px;background:var(--panel2)}
+.guide summary{cursor:pointer;list-style:none;padding:.75rem .9rem;font-weight:600;font-size:.92rem;
+  display:flex;align-items:center;gap:.55rem;user-select:none;border-radius:12px}
+.guide summary::-webkit-details-marker{display:none}
+.guide summary::before{content:"▶";font-size:.75rem;color:var(--accent);flex:none}
+.guide[open] summary::before{content:"▼"}
+.guide summary:hover{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.guide summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.guide .guide-body{padding:.1rem 1rem 1rem;border-top:1px solid var(--border)}
+.guide ol{margin:.75rem 0 0;padding-left:1.3rem;display:grid;gap:.55rem;font-size:.9rem}
+.guide pre{margin:.45rem 0;background:var(--panel);border:1px solid var(--border);border-radius:8px;
+  padding:.55rem .7rem;overflow-x:auto;font-size:.8rem;line-height:1.45}
+.guide pre code{background:transparent;padding:0}
+.kofi-section{max-width:420px;width:calc(100% - 2rem);margin:1rem auto 1.5rem;background:var(--panel);
+  border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:1rem;text-align:center}
+.kofi-section h2{margin:0 0 .75rem;font-size:1rem}
+.kofi-section iframe{display:block;width:100%;border-radius:10px}
+.kofi-fallback{margin:.75rem 0 0;font-size:.82rem}
+.kofi-fallback a{color:var(--accent)}
+footer{text-align:center;padding:1.6rem 1rem 2.4rem;color:var(--muted);font-size:.8rem;display:grid;gap:.45rem}
+footer a{color:var(--accent)}
+footer .ver-footer{font-size:.72rem;color:var(--muted);opacity:.85}
+.toast{position:fixed;left:50%;bottom:1.6rem;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;
+  background:var(--text);color:var(--bg);padding:.6rem 1.1rem;border-radius:10px;font-size:.88rem;transition:all .25s}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* --- Preview section --- */
+.badge{font-size:.68rem;font-weight:700;padding:.2rem .55rem;border-radius:99px;margin-left:.4rem;vertical-align:2px}
+.badge.live{background:var(--accent-soft);color:var(--accent)}
+.badge.demo{background:color-mix(in srgb,#e6a700 20%,transparent);color:#a06f00}
+@media (prefers-color-scheme: dark){ .badge.demo{color:#ffd36b} }
+.daytabs{margin-left:auto;display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.daytabs button{all:unset;cursor:pointer;padding:.25rem .7rem;font-size:.78rem;font-weight:600;color:var(--muted)}
+.daytabs button.active{background:var(--accent);color:#fff}
+.kpis{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:1.1rem}
+.kpi{background:var(--panel2);border:1px solid var(--border);border-radius:11px;padding:.8rem 1rem}
+.kpi .v{font-size:1.45rem;font-weight:700;letter-spacing:-.02em}
+.kpi .v small{font-size:.8rem;font-weight:600;color:var(--muted)}
+.kpi .k{font-size:.75rem;font-weight:600;color:var(--muted);margin-top:.15rem}
+h3.sub{font-size:.88rem;margin:1.1rem 0 .5rem;color:var(--muted)}
+.ftable{width:100%;border-collapse:collapse;font-size:.85rem}
+.ftable th,.ftable td{text-align:left;padding:.4rem .6rem;border-bottom:1px solid var(--border)}
+.ftable th{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.ftable td.num{text-align:right;font-variant-numeric:tabular-nums}
+.ftable .bar{height:5px;border-radius:3px;background:var(--accent);opacity:.85}
+.chart-wrap{width:100%;max-width:100%;overflow-x:auto}
+svg.chart{width:100%;height:auto;display:block}
+svg.chart .bar{transition:opacity .12s}
+svg.chart rect:hover{opacity:.75}
+svg.chart text.ax{font-size:9px;fill:var(--muted)}
+svg.chart line.grid{stroke:var(--border);stroke-width:1}
+@media (max-width:640px){ header{position:static} }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">☀</div>
+    <div><h1>IrradianceForge <span class="ver" id="verBadge">v0.1</span></h1><small id="tagline"></small></div>
+  </div>
+  <div class="headctrls">
+    <nav class="langswitch" id="fmtSwitch" aria-label="Time format"></nav>
+    <nav class="langswitch" id="langSwitch" aria-label="Language"></nav>
+  </div>
+</header>
+<main>
+  <!-- Globale Einstellungen -->
+  <section class="card">
+    <h2>⚙️ <span data-i18n="secLocation"></span></h2>
+    <div class="grid">
+      <div>
+        <label for="lat" data-i18n="latitude"></label>
+        <input id="lat" type="number" step="0.0001" min="-90" max="90" value="51.1657">
+      </div>
+      <div>
+        <label for="lon" data-i18n="longitude"></label>
+        <input id="lon" type="number" step="0.0001" min="-180" max="180" value="10.4514">
+      </div>
+      <div>
+        <label for="loss" data-i18n="losses"></label>
+        <input id="loss" type="number" min="0" max="50" value="10">
+      </div>
+      <div>
+        <label for="interval" data-i18n="interval"></label>
+        <input id="interval" type="number" min="5" max="180" value="30">
+      </div>
+    </div>
+    <p class="hint" data-i18n="lossesHint"></p>
+    <p class="hint" data-i18n="intervalHint"></p>
+    <div style="margin-top:1rem">
+      <label for="locPaste" data-i18n="locPasteLabel"></label>
+      <input id="locPaste" type="text" autocomplete="off" spellcheck="false">
+      <p class="hint" data-i18n="locPasteHint"></p>
+      <p class="hint" id="locPasteStatus" hidden></p>
+    </div>
+    <div style="margin-top:1rem">
+      <button class="btn ghost" id="geoBtn" type="button">📍 <span data-i18n="useGeo"></span></button>
+      <p class="hint" data-i18n="geoHint"></p>
+    </div>
+  </section>
+
+  <!-- Modulfelder -->
+  <section class="card">
+    <h2>🔆 <span data-i18n="secFields"></span></h2>
+    <div id="fields"></div>
+    <div style="margin-top:1rem">
+      <button class="btn ghost" id="addBtn" type="button">＋ <span data-i18n="addField"></span></button>
+    </div>
+  </section>
+
+  <!-- Hauptaktionen: Generieren (dominant) + Zurücksetzen (dezent) -->
+  <div class="genrow">
+    <button class="btn big gen-main" id="genBtn" type="button">⚡ <span data-i18n="generate"></span></button>
+    <button class="btn outline gen-reset" id="resetBtn" type="button">↺ <span data-i18n="reset"></span></button>
+  </div>
+
+  <!-- Tagesertrags-Vorschau -->
+  <section class="card preview" id="previewCard" hidden>
+    <h2>📈 <span data-i18n="previewTitle"></span>
+      <span class="badge" id="previewBadge"></span>
+      <span class="daytabs" id="dayTabs"></span></h2>
+    <div class="kpis" id="kpiRow"></div>
+    <p class="hint daylimit" id="dayLimitNote" hidden></p>
+    <div id="chartWrap"></div>
+    <h3 class="sub" data-i18n="perFieldTitle"></h3>
+    <table class="ftable" id="fieldTable"></table>
+    <p class="hint" data-i18n="rateHint"></p>
+    <p class="hint" id="previewAttribution"></p>
+  </section>
+
+  <!-- YAML Ausgabe -->
+  <section class="card output">
+    <h2>📄 <span data-i18n="outTitle"></span></h2>
+    <div class="box"><pre id="yamlOut"></pre></div>
+    <div class="actions">
+      <button class="btn" id="copyBtn" type="button">📋 <span data-i18n="copy"></span></button>
+      <button class="btn outline" id="dlBtn" type="button">💾 <span data-i18n="download"></span></button>
+    </div>
+  </section>
+
+  <!-- Einbau-Anleitung -->
+  <section class="card howto">
+    <h2>🛠 <span data-i18n="howtoTitle"></span></h2>
+    <p class="hint" data-i18n="howtoIntro"></p>
+    <div class="guides" id="howtoGuides"></div>
+  </section>
+</main>
+<section class="kofi-section" aria-labelledby="kofiTitle">
+  <h2 id="kofiTitle" data-i18n="kofiTitle"></h2>
+  <iframe
+    id="kofiframe"
+    src="https://ko-fi.com"
+    style="border:none;width:100%;padding:4px;background:#f9f9f9;"
+    height="712"
+    title="robdidu on Ko-fi"
+    loading="lazy"
+  ></iframe>
+  <p class="kofi-fallback">
+    <a id="kofiLink" href="https://ko-fi.com" target="_blank" rel="noopener noreferrer" data-i18n="kofiFallback"></a>
+  </p>
+</section>
+<footer>
+  <div id="attribution"></div>
+  <div data-i18n="legal"></div>
+  <div class="ver-footer" id="verFooter">IrradianceForge v0.1</div>
+</footer>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+
+/* Einzige Quelle der Versionsnummer; die statischen HTML-Fallbacks
+   (Header-Badge, Footer, <title>) werden beim Start hieraus gesetzt. */
+const APP_VERSION = '0.1';
+function applyVersion(){
+  const v = "v" + APP_VERSION;
+  document.title = "IrradianceForge " + v;
+  const badge = $("verBadge"); if(badge) badge.textContent = v;
+  const foot = $("verFooter"); if(foot) foot.textContent = "IrradianceForge " + v;
+}
+
+/* ============================================================
+   1. i18n – Wörterbuch für 6 Sprachen
+   Sensor-IDs im YAML bleiben immer englisch; nur Anzeigenamen
+   (name-Felder im YAML) und UI-Texte werden übersetzt.
+   ============================================================ */
+const I18N = {
+de:{
+  tagline:"Home-Assistant-YAML-Generator für Solarertrags-Prognosen",
+  kofiTitle:"Unterstütze IrradianceForge", kofiFallback:"robdidu auf Ko-fi unterstützen",
+  secLocation:"Standort & System", latitude:"Breitengrad", longitude:"Längengrad",
+  losses:"Systemverluste in %", interval:"Aktualisierungsintervall (Minuten)",
+  lossesHint:"Pauschale für Kabel-, Temperatur- und Wechselrichter-Verluste (Standard: 10 %).",
+  intervalHint:"Alle wie viel Minuten soll Home Assistant die Open-Meteo-API abfragen?",
+  useGeo:"Aktuellen Standort ermitteln", fmtLabel:"Zeitformat", noTime:"— / Keine",
+  geoHint:"Die Geolocation wird nur im Browser verwendet und an die Open-Meteo-API übergeben – keine Speicherung auf einem Server.",
+  locPasteLabel:"Standort einfügen (Google Maps, Koordinaten)",
+  locPastePh:"z. B. 52.535196, 13.553524 oder Google-Maps-Link einfügen",
+  locPasteHint:"Akzeptiert Koordinaten (Dezimal oder Grad/Minuten/Sekunden), Google-Maps-Links und Ausgaben mit N/S/E/W. Breiten- und Längengrad werden automatisch übernommen.",
+  locPasteOk:"Koordinaten übernommen: {lat}, {lon}",
+  locPasteFail:"Kein gültiges Koordinatenformat erkannt.",
+  geoOk:"Standort übernommen.", geoFail:"Standort konnte nicht ermittelt werden.",
+  secFields:"Modulfelder / Wechselrichter-Gruppen", addField:"Modulfeld hinzufügen",
+  fieldName:"Feldname (z. B. Süd Balkon)", fieldYieldName:"Anzeigename für den Ertrag (Basis der Sensornamen)",
+  power:"Leistung in Wp", tilt:"Neigung in Grad (0–90°)",
+  tiltHint:"0° = komplett flach / horizontal (Flachdach), 30–35° = typisches Schrägdach, 90° = senkrecht (Fassade / Balkongeländer).",
+  qTiltFlat:"Flach 0°", qTiltFlatRoof:"Flachdach 15°", qTiltRoof:"Dach 35°", qTiltWall:"Wand 90°",
+  azimuth:"Ausrichtung / Azimut in Grad (−180 … +180)",
+  azHint:"Nordhalbkugel: Süd = 0°, Ost = −90°, West = +90°, Nord = ±180°. Auf der Südhalbkugel ist Norden 0° – dort entsprechend um 180° verschieben (eigener Süden = ±180°).",
+  quickEast:"Ost", quickSouth:"Süd", quickWest:"West", quickNorth:"Nord",
+  inverterLimit:"WR-Limit / Clipping in Watt (optional)", inverterHint:"Optional – nur für AC-Direkteinspeisung relevant. Erzeugt zusätzliche System-Sensoren inkl. Abregelung; unbegrenzte Modul-Erträge für DC-Speicher werden immer berechnet. Leer lassen = kein Limit.",
+  shading:"Verschattung", shadeBefore:"Verschattet vor", shadeAfter:"Verschattet ab",
+  shadeFactor:"Reststrahlung bei Schatten in %",
+  shadeHint:"Außerhalb der Verschattungszeiten scheint die Sonne voll; innerhalb gilt der Reststrahlungs-Faktor (nur Diffuslicht).",
+  reset:"Alles zurücksetzen", resetConfirm:"Gespeicherte Konfiguration wirklich löschen und auf die Beispieldaten zurücksetzen?", resetDone:"Auf die Standardkonfiguration zurückgesetzt.", restored:"Gespeicherte Konfiguration geladen.",
+  generate:"YAML & Live-Vorschau generieren", previewTitle:"Tagesertrags-Vorschau",
+  dayLimitHint:"Tageslimit für Live-Vorschau erreicht – Demo-Daten aktiv. Nutze das YAML in Home Assistant für regelmäßige Updates.",
+  kpiModule:"Maximal mögliche Modul-Energie", kpiSystem:"System-Energie inkl. WR-Limit", kpiPeak:"Tages-Spitzenleistung",
+  perFieldTitle:"Aufschlüsselung pro Modulfeld", thField:"Modulfeld", thModule:"Modul (kWh)", thSystem:"System (kWh)", thShare:"Anteil",
+  badgeLive:"Live-Daten: Open-Meteo", badgeDemo:"Demo-Daten: Sonnentag", badgeDemoCloudy:"Demo-Daten: Heiter bis wolkig",
+  dayToday:"Heute", dayTomorrow:"Morgen", tipShaded:"im Schatten", tipClipped:"WR-Limit aktiv",
+  rateHint:"Der Live-Abruf nutzt dein eigenes kostenloses Open-Meteo-Kontingent (10.000 Calls/Tag, CC BY 4.0). Bei Netzwerkfehlern wird automatisch ein Demoprofil für einen Sommertag berechnet.",
+  outTitle:"Fertiges Home-Assistant-YAML im Package-Format",
+  copy:"In die Zwischenablage kopieren", copied:"In die Zwischenablage kopiert!",
+  download:"Als irradiance_forge.yaml herunterladen",
+  howtoTitle:"Einbau in Home Assistant",
+  howtoIntro:"Die generierte YAML-Datei funktioniert in jeder Installationsart gleich. Wähle deine Umgebung:",
+  guideOsTitle:"Home Assistant OS (HA-OS)",
+  guideOsBody:`<ol>
+  <li>In Home Assistant unter <b>Einstellungen → Apps → App Store</b> den <b>File editor</b> oder <b>Studio Code Server</b> installieren und öffnen.</li>
+  <li>Im Konfigurationsverzeichnis <code>/config</code> den Ordner <code>packages</code> anlegen (falls nicht vorhanden) und darin <code>packages/irradiance_forge.yaml</code> mit dem generierten YAML-Inhalt erstellen. Verwende die Endung <code>.yaml</code> (nicht <code>.yml</code>). Hinweis: <b>File editor</b> zeigt <code>/config</code> als <code>/homeassistant</code> an – beide Pfade meinen denselben Ordner; lege daher kein verschachteltes <code>/homeassistant/config/packages/</code> an.</li>
+  <li>In <code>/config/configuration.yaml</code> ergänzen (falls noch nicht vorhanden):<pre><code>homeassistant:
+  packages: !include_dir_named packages</code></pre></li>
+  <li>Die Konfiguration unter <b>Einstellungen → Werkzeuge → YAML</b> prüfen und Home Assistant anschließend unter <b>Einstellungen → System → Neustart</b> vollständig neu starten. Ein vollständiger Neustart ist erforderlich, wenn <code>homeassistant: packages:</code> erstmals in <code>configuration.yaml</code> ergänzt wird oder neue <code>rest:</code>-Sensoren hinzukommen – ein reines Neuladen der YAML-Konfiguration genügt dann nicht.</li>
+  <li>Nach <code>irradiance_forge</code> filtern unter <b>Einstellungen → Werkzeuge → Zustände</b> zeigt 5 Template-Sensoren (bzw. 10, sobald mindestens ein Feld ein WR-Limit hat) plus 1 Raw-Sensor <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> je eindeutigem (Neigung, Azimut)-Paar – fertig! Nutze dort das eingebaute Feld <b>Filter entities</b> („Entitäten filtern“) statt <code>Ctrl+F</code> im Browser, da die Zustände-Tabelle virtualisiert ist; alternativ öffnet <code>c</code> die Schnellleiste.</li>
+  </ol>`,
+  guideDockerTitle:"Docker (Container)",
+  guideDockerBody:`<ol>
+  <li>Ermitteln, welches Host-Verzeichnis nach <code>/config</code> gemountet ist (z. B. unter <code>volumes</code> in <code>docker-compose.yml</code> oder per <code>docker inspect &lt;container&gt; --format '{{range .Mounts}}{{if eq .Destination "/config"}}{{.Source}}{{end}}{{end}}'</code>).</li>
+  <li>Dort <code>&lt;host-config-dir&gt;/packages/irradiance_forge.yaml</code> mit dem generierten YAML-Inhalt anlegen (Ordner <code>packages</code> bei Bedarf erstellen). Endung <code>.yaml</code> verwenden (nicht <code>.yml</code>).</li>
+  <li>In <code>&lt;host-config-dir&gt;/configuration.yaml</code> ergänzen:<pre><code>homeassistant:
+  packages: !include_dir_named packages</code></pre></li>
+  <li>Konfiguration prüfen: <code>docker exec &lt;container&gt; hass --script check_config</code></li>
+  <li>Container neu starten: <code>docker restart &lt;container&gt;</code>. Ein vollständiger Neustart ist erforderlich, wenn <code>homeassistant: packages:</code> erstmals ergänzt wird oder neue <code>rest:</code>-Sensoren hinzukommen – ein reines YAML-Reload genügt nicht.</li>
+  <li>Nach <code>irradiance_forge</code> filtern unter <b>Einstellungen → Werkzeuge → Zustände</b> zeigt 5 Template-Sensoren (bzw. 10, sobald mindestens ein Feld ein WR-Limit hat) plus 1 Raw-Sensor <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> je eindeutigem (Neigung, Azimut)-Paar – fertig! Nutze dort das eingebaute Feld <b>Filter entities</b> („Entitäten filtern“) statt <code>Ctrl+F</code> im Browser, da die Zustände-Tabelle virtualisiert ist; alternativ öffnet <code>c</code> die Schnellleiste.</li>
+  </ol>`,
+  guideBareTitle:"Bare-Metal (Core / Python venv)",
+  guideBareBody:`<ol>
+  <li>Das Konfigurationsverzeichnis von Home Assistant ermitteln – üblicherweise <code>~/.homeassistant</code> oder <code>/home/homeassistant/.homeassistant</code> (abhängig von Installation und systemd-Benutzer).</li>
+  <li>Darin <code>packages/irradiance_forge.yaml</code> mit dem generierten YAML-Inhalt erstellen (Ordner <code>packages</code> bei Bedarf anlegen). Endung <code>.yaml</code> verwenden (nicht <code>.yml</code>).</li>
+  <li>Sicherstellen, dass die Dateien dem Benutzer <code>homeassistant</code> gehören, z. B.: <code>sudo chown -R homeassistant:homeassistant &lt;config-dir&gt;/packages</code></li>
+  <li>In <code>&lt;config-dir&gt;/configuration.yaml</code> ergänzen:<pre><code>homeassistant:
+  packages: !include_dir_named packages</code></pre></li>
+  <li>Konfiguration mit der virtuellen Umgebung prüfen – <code>hass</code> liegt normalerweise nicht im globalen <code>PATH</code> (Beispiel: <code>/srv/homeassistant/bin/hass</code>): <code>&lt;venv&gt;/bin/hass --script check_config -c &lt;config-dir&gt;</code></li>
+  <li>Den Home-Assistant-Dienst neu starten (Unit-Namen ggf. anpassen): <code>sudo systemctl restart home-assistant@homeassistant</code>. Ein vollständiger Neustart ist erforderlich, wenn <code>homeassistant: packages:</code> erstmals ergänzt wird oder neue <code>rest:</code>-Sensoren hinzukommen – ein reines YAML-Reload genügt nicht.</li>
+  <li>Nach <code>irradiance_forge</code> filtern unter <b>Einstellungen → Werkzeuge → Zustände</b> zeigt 5 Template-Sensoren (bzw. 10, sobald mindestens ein Feld ein WR-Limit hat) plus 1 Raw-Sensor <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> je eindeutigem (Neigung, Azimut)-Paar – fertig! Nutze dort das eingebaute Feld <b>Filter entities</b> („Entitäten filtern“) statt <code>Ctrl+F</code> im Browser, da die Zustände-Tabelle virtualisiert ist; alternativ öffnet <code>c</code> die Schnellleiste.</li>
+  </ol>`,
+  errCoords:"Bitte gültige Koordinaten eingeben (Breite −90…90, Länge −180…180).",
+  errFields:"Mindestens ein Modulfeld mit Leistung > 0 anlegen.",
+  errPower:"Jedes Modulfeld braucht eine Leistung in Wp (mehr als 0).",
+  errName:"Jedes Modulfeld braucht einen eindeutigen Namen.",
+  legal:"Alle Werte sind unverbindliche Prognosen auf Basis von Wettermodellen – keine Garantie, keine Haftung für wirtschaftliche oder technische Entscheidungen.",
+  attribution:'Solar generation estimates calculated by IrradianceForge using weather data by <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>).',
+  yamlTitle:"IrradianceForge – Solarertrags-Prognose",
+  names:{today:"Ertrag heute",remaining:"Restertrag heute",tomorrow:"Ertrag morgen",day3:"Ertrag übermorgen",power:"Aktuelle Leistung",
+    sys:{today:"System-Ertrag heute",remaining:"System-Restertrag heute",tomorrow:"System-Ertrag morgen",day3:"System-Ertrag übermorgen",power:"System-Leistung aktuell"}},
+  unitPrefix:"Solar", fieldSuffix:"Feld"
+},
+en:{
+  tagline:"Home Assistant YAML generator for solar yield forecasts",
+  kofiTitle:"Support IrradianceForge", kofiFallback:"Support robdidu on Ko-fi",
+  secLocation:"Location & System", latitude:"Latitude", longitude:"Longitude",
+  losses:"System losses in %", interval:"Refresh interval (minutes)",
+  lossesHint:"Flat allowance for cable, temperature and inverter losses (default: 10 %).",
+  intervalHint:"How often should Home Assistant poll the Open-Meteo API?",
+  useGeo:"Detect current location", fmtLabel:"Time format", noTime:"— / None",
+  geoHint:"Geolocation is used in the browser only and passed to the Open-Meteo API – nothing is stored on any server.",
+  locPasteLabel:"Paste location (Google Maps, coordinates)",
+  locPastePh:"e.g. 52.535196, 13.553524 or paste a Google Maps link",
+  locPasteHint:"Accepts coordinates (decimal or degrees/minutes/seconds), Google Maps links and N/S/E/W notation. Latitude and longitude are filled in automatically.",
+  locPasteOk:"Coordinates applied: {lat}, {lon}",
+  locPasteFail:"No valid coordinate format detected.",
+  geoOk:"Location applied.", geoFail:"Could not detect location.",
+  secFields:"PV fields / inverter groups", addField:"Add PV field",
+  fieldName:"Field name (e.g. South Balcony)", fieldYieldName:"Yield display name (used for sensor names)",
+  power:"Power in Wp", tilt:"Tilt in degrees (0–90°)",
+  tiltHint:"0° = completely flat / horizontal (flat roof), 30–35° = typical pitched roof, 90° = vertical (façade / balcony railing).",
+  qTiltFlat:"Flat 0°", qTiltFlatRoof:"Flat roof 15°", qTiltRoof:"Roof 35°", qTiltWall:"Wall 90°",
+  azimuth:"Orientation / azimuth in degrees (−180 … +180)",
+  azHint:"Northern hemisphere: South = 0°, East = −90°, West = +90°, North = ±180°. On the southern hemisphere north is 0° – shift by 180° there (own south = ±180°).",
+  quickEast:"East", quickSouth:"South", quickWest:"West", quickNorth:"North",
+  inverterLimit:"Inverter limit / clipping in watts (optional)", inverterHint:"Optional – only relevant for direct AC feed-in. Creates extra system sensors including clipping; unlimited module yields for DC-coupled storage are always calculated. Leave empty = no limit.",
+  shading:"Shading", shadeBefore:"Shaded before", shadeAfter:"Shaded from",
+  shadeFactor:"Residual irradiance when shaded in %",
+  shadeHint:"Outside the shading window the sun shines fully; inside it the residual factor applies (diffuse light only).",
+  reset:"Reset all", resetConfirm:"Delete the saved configuration and restore the sample setup?", resetDone:"Reset to the standard configuration.", restored:"Saved configuration loaded.",
+  generate:"Generate YAML & live preview", previewTitle:"Daily yield preview",
+  dayLimitHint:"Daily live-preview limit reached – demo data active. Use the YAML in Home Assistant for regular updates.",
+  kpiModule:"Maximum possible module energy", kpiSystem:"System energy incl. inverter clipping", kpiPeak:"Daily peak power",
+  perFieldTitle:"Breakdown per PV field", thField:"PV field", thModule:"Module (kWh)", thSystem:"System (kWh)", thShare:"Share",
+  badgeLive:"Live data: Open-Meteo", badgeDemo:"Demo data: sunny day", badgeDemoCloudy:"Demo data: partly cloudy",
+  dayToday:"Today", dayTomorrow:"Tomorrow", tipShaded:"shaded", tipClipped:"inverter limit active",
+  rateHint:"The live fetch uses your own free Open-Meteo quota (10,000 calls/day, CC BY 4.0). On network errors a summer-day demo profile is computed automatically.",
+  outTitle:"Ready-to-use Home Assistant YAML (package format)",
+  copy:"Copy to clipboard", copied:"Copied to clipboard!",
+  download:"Download as irradiance_forge.yaml",
+  howtoTitle:"Installing in Home Assistant",
+  howtoIntro:"The generated YAML file works the same way for every installation type. Choose your setup:",
+  guideOsTitle:"Home Assistant OS (HA-OS)",
+  guideOsBody:`<ol>
+  <li>In Home Assistant, open <b>Settings → Apps → App Store</b>, then install and open <b>File editor</b> or <b>Studio Code Server</b>.</li>
+  <li>In the configuration directory <code>/config</code>, create the <code>packages</code> folder if it does not exist, then create <code>packages/irradiance_forge.yaml</code> with the generated YAML. Use the <code>.yaml</code> extension (not <code>.yml</code>). Note: <b>File editor</b> displays <code>/config</code> as <code>/homeassistant</code> – both refer to the same folder, so do not create a nested <code>/homeassistant/config/packages/</code> folder.</li>
+  <li>Add the following to <code>/config/configuration.yaml</code> (if not already present):<pre><code>homeassistant:
+  packages: !include_dir_named packages</code></pre></li>
+  <li>Validate the configuration under <b>Settings → Tools → YAML</b>, then restart Home Assistant under <b>Settings → System → Restart</b>. A full restart is required when adding <code>homeassistant: packages:</code> to <code>configuration.yaml</code> for the first time and whenever new <code>rest:</code> sensors are added – reloading all YAML configuration alone is not sufficient.</li>
+  <li>Filtering <b>Settings → Tools → States</b> for <code>irradiance_forge</code> shows 5 template sensors (or 10 when at least one field has an inverter limit) plus 1 raw sensor <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> per unique (tilt, azimuth) pair – done! Use the built-in <b>Filter entities</b> field instead of browser <code>Ctrl+F</code> (the States table is virtualized); pressing <code>c</code> opens the quick bar as an alternative.</li>
+  </ol>`,
+  guideDockerTitle:"Docker (Container)",
+  guideDockerBody:`<ol>
+  <li>Find which host directory is mounted to <code>/config</code> (e.g. under <code>volumes</code> in <code>docker-compose.yml</code>, or via <code>docker inspect &lt;container&gt; --format '{{range .Mounts}}{{if eq .Destination "/config"}}{{.Source}}{{end}}{{end}}'</code>).</li>
+  <li>Create <code>&lt;host-config-dir&gt;/packages/irradiance_forge.yaml</code> with the generated YAML content (create the <code>packages</code> folder if needed). Use the <code>.yaml</code> extension (not <code>.yml</code>).</li>
+  <li>Add the following to <code>&lt;host-config-dir&gt;/configuration.yaml</code>:<pre><code>homeassistant:
+  packages: !include_dir_named packages</code></pre></li>
+  <li>Validate the configuration: <code>docker exec &lt;container&gt; hass --script check_config</code></li>
+  <li>Restart the container: <code>docker restart &lt;container&gt;</code>. A full restart is required when adding <code>homeassistant: packages:</code> for the first time and whenever new <code>rest:</code> sensors are added – reloading YAML alone is not sufficient.</li>
+  <li>Filtering <b>Settings → Tools → States</b> for <code>irradiance_forge</code> shows 5 template sensors (or 10 when at least one field has an inverter limit) plus 1 raw sensor <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> per unique (tilt, azimuth) pair – done! Use the built-in <b>Filter entities</b> field instead of browser <code>Ctrl+F</code> (the States table is virtualized); pressing <code>c</code> opens the quick bar as an alternative.</li>
+  </ol>`,
+  guideBareTitle:"Bare-Metal (Core / Python venv)",
+  guideBareBody:`<ol>
+  <li>Locate the Home Assistant configuration directory – typically <code>~/.homeassistant</code> or <code>/home/homeassistant/.homeassistant</code> (depending on the installation and systemd user).</li>
+  <li>Create <code>packages/irradiance_forge.yaml</code> there with the generated YAML content (create the <code>packages</code> folder if needed). Use the <code>.yaml</code> extension (not <code>.yml</code>).</li>
+  <li>Make sure the files are owned by the <code>homeassistant</code> user, e.g.: <code>sudo chown -R homeassistant:homeassistant &lt;config-dir&gt;/packages</code></li>
+  <li>Add the following to <code>&lt;config-dir&gt;/configuration.yaml</code>:<pre><code>homeassistant:
+  packages: !include_dir_named packages</code></pre></li>
+  <li>Validate the configuration using the virtualenv binary (e.g. <code>/srv/homeassistant/bin/hass</code>), since <code>hass</code> is normally not on the global <code>PATH</code>: <code>&lt;venv&gt;/bin/hass --script check_config -c &lt;config-dir&gt;</code></li>
+  <li>Restart the Home Assistant systemd service (adjust the unit name if needed): <code>sudo systemctl restart home-assistant@homeassistant</code>. A full restart is required when adding <code>homeassistant: packages:</code> for the first time and whenever new <code>rest:</code> sensors are added – reloading YAML alone is not sufficient.</li>
+  <li>Filtering <b>Settings → Tools → States</b> for <code>irradiance_forge</code> shows 5 template sensors (or 10 when at least one field has an inverter limit) plus 1 raw sensor <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> per unique (tilt, azimuth) pair – done! Use the built-in <b>Filter entities</b> field instead of browser <code>Ctrl+F</code> (the States table is virtualized); pressing <code>c</code> opens the quick bar as an alternative.</li>
+  </ol>`,
+  errCoords:"Please enter valid coordinates (latitude −90…90, longitude −180…180).",
+  errFields:"Create at least one PV field with power > 0.",
+  errPower:"Every PV field needs a power in Wp (greater than 0).",
+  errName:"Every PV field needs a unique name.",
+  legal:"All values are non-binding forecasts based on weather models – no guarantee, no liability for economic or technical decisions.",
+  attribution:'Solar generation estimates calculated by IrradianceForge using weather data by <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>).',
+  yamlTitle:"IrradianceForge – solar yield forecast",
+  names:{today:"Yield today",remaining:"Remaining yield today",tomorrow:"Yield tomorrow",day3:"Yield day after tomorrow",power:"Power now",
+    sys:{today:"System yield today",remaining:"Remaining system yield today",tomorrow:"System yield tomorrow",day3:"System yield day after tomorrow",power:"System power now"}},
+  unitPrefix:"Solar", fieldSuffix:"field"
+},
+nl:{
+  tagline:"Home Assistant YAML-generator voor zonne-opbrengstverwachtingen",
+  kofiTitle:"Steun IrradianceForge", kofiFallback:"Steun robdidu op Ko-fi",
+  secLocation:"Locatie & Systeem", latitude:"Breedtegraad", longitude:"Lengtegraad",
+  losses:"Systeemverlies in %", interval:"Verversingsinterval (minuten)",
+  lossesHint:"Vaste aftrek voor kabel-, temperatuur- en omvormerverlies (standaard: 10 %).",
+  intervalHint:"Hoe vaak moet Home Assistant de Open-Meteo-API ophalen?",
+  useGeo:"Huidige locatie bepalen", fmtLabel:"Tijdnotatie", noTime:"— / Geen",
+  geoHint:"Geolocatie wordt alleen in de browser gebruikt en aan de Open-Meteo-API doorgegeven – er wordt niets opgeslagen op een server.",
+  locPasteLabel:"Locatie plakken (Google Maps, coördinaten)",
+  locPastePh:"bijv. 52.535196, 13.553524 of plak een Google Maps-link",
+  locPasteHint:"Accepteert coördinaten (decimaal of graden/minuten/seconden), Google Maps-links en N/S/E/W-notatie. Breedte- en lengtegraad worden automatisch ingevuld.",
+  locPasteOk:"Coördinaten toegepast: {lat}, {lon}",
+  locPasteFail:"Geen geldig coördinatenformaat herkend.",
+  geoOk:"Locatie toegepast.", geoFail:"Locatie kon niet worden bepaald.",
+  secFields:"PV-velden / omvormergroepen", addField:"PV-veld toevoegen",
+  fieldName:"Veldnaam (bijv. Zuid balkon)", fieldYieldName:"Weergavenaam van de opbrengst (basis voor sensornamen)",
+  power:"Vermogen in Wp", tilt:"Helling in graden (0–90°)",
+  tiltHint:"0° = volledig plat / horizontaal (plat dak), 30–35° = typisch schuine dak, 90° = senkrecht (gevel / balkonreling).",
+  qTiltFlat:"Vlak 0°", qTiltFlatRoof:"Plat dak 15°", qTiltRoof:"Dak 35°", qTiltWall:"Gevel 90°",
+  azimuth:"Oriëntatie / azimuth in graden (−180 … +180)",
+  azHint:"Noordelijk halfrond: Zuid = 0°, Oost = −90°, West = +90°, Noord = ±180°. Op het zuidelijk halfrond is noord 0° – verschuif daar met 180° (eigen zuid = ±180°).",
+  quickEast:"Oost", quickSouth:"Zuid", quickWest:"West", quickNorth:"Noord",
+  inverterLimit:"Omvormerlimiet / clipping in watt (optioneel)", inverterHint:"Optioneel – alleen relevant voor directe AC-injectie. Genereert extra systeemsensoren inclusief clipping; onbeperkte module-opbrengsten voor DC-gekoppelde opslag worden altijd berekend. Leeg laten = geen limiet.",
+  shading:"Schaduw", shadeBefore:"Schaduw vóór", shadeAfter:"Schaduw vanaf",
+  shadeFactor:"Resterende instraling bij schaduw in %",
+  shadeHint:"Buiten het schaduwvenster schijnt de zon volledig; binnenin geldt de restfactor (alleen diffuus licht).",
+  reset:"Alles resetten", resetConfirm:"Opgeslagen configuratie echt wissen en terugkeren naar de voorbeeldconfiguratie?", resetDone:"Teruggezet naar de standaardconfiguratie.", restored:"Opgeslagen configuratie geladen.",
+  generate:"Genereer YAML en live-voorbeeld", previewTitle:"Voorbeeld van de dagopbrengst",
+  dayLimitHint:"Daglimiet voor live-voorbeeld bereikt – demogegevens actief. Gebruik de YAML in Home Assistant voor regelmatige updates.",
+  kpiModule:"Maximaal mogelijke module-energie", kpiSystem:"Systeemenergie incl. omvormerlimiet", kpiPeak:"Dagelijks piekvermogen",
+  perFieldTitle:"Uitsplitsing per PV-veld", thField:"PV-veld", thModule:"Module (kWh)", thSystem:"Systeem (kWh)", thShare:"Aandeel",
+  badgeLive:"Livegegevens: Open-Meteo", badgeDemo:"Demogegevens: zonnige dag", badgeDemoCloudy:"Demogegevens: halfbewolkt",
+  dayToday:"Vandaag", dayTomorrow:"Morgen", tipShaded:"in de schaduw", tipClipped:"omvormerlimiet actief",
+  rateHint:"De live-opvraag gebruikt je eigen gratis Open-Meteo-contingent (10.000 calls/dag, CC BY 4.0). Bij netwerkfouten wordt automatisch een demoprofiel voor een zonnige dag berekend.",
+  outTitle:"Kant-en-klare YAML voor Home Assistant (package-indeling)",
+  copy:"Kopiëren naar klembord", copied:"Gekopieerd naar klembord!",
+  download:"Downloaden als irradiance_forge.yaml",
+  howtoTitle:"Installatie in Home Assistant",
+  howtoIntro:"Het gegenereerde YAML-bestand werkt hetzelfde voor elke installatievorm. Kies je omgeving:",
+  guideOsTitle:"Home Assistant OS (HA-OS)",
+  guideOsBody:`<ol>
+  <li>Open in Home Assistant <b>Instellingen → Apps → App Store</b>, installeer en open <b>File editor</b> of <b>Studio Code Server</b>.</li>
+  <li>Maak in de configuratiemap <code>/config</code> de map <code>packages</code> aan als die nog niet bestaat, en maak daarin <code>packages/irradiance_forge.yaml</code> met de gegenereerde YAML. Gebruik de extensie <code>.yaml</code> (niet <code>.yml</code>). Let op: <b>File editor</b> toont <code>/config</code> als <code>/homeassistant</code> – beide verwijzen naar dezelfde map, dus maak geen geneste map <code>/homeassistant/config/packages/</code> aan.</li>
+  <li>Voeg het volgende toe aan <code>/config/configuration.yaml</code> (indien nog niet aanwezig):<pre><code>homeassistant:
+  packages: !include_dir_named packages</code></pre></li>
+  <li>Controleer de configuratie onder <b>Instellingen → Hulpmiddelen → YAML</b> en herstart Home Assistant daarna volledig via <b>Instellingen → Systeem → Herstarten</b>. Een volledige herstart is vereist wanneer <code>homeassistant: packages:</code> voor het eerst wordt toegevoegd of wanneer nieuwe <code>rest:</code>-sensoren worden toegevoegd – alleen de YAML-configuratie herladen is dan niet voldoende.</li>
+  <li>Filteren op <code>irradiance_forge</code> onder <b>Instellingen → Hulpmiddelen → Statussen</b> toont 5 template-sensoren (of 10 zodra ten minste één veld een omvormerlimiet heeft) plus 1 raw-sensor <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> per unieke (helling, azimut)-combinatie – klaar! Gebruik het ingebouwde veld <b>Filter entities</b> („Entiteiten filteren“) in plaats van <code>Ctrl+F</code> in de browser, omdat de Statussen-tabel gevirtualiseerd is; met <code>c</code> open je de snelbalk als alternatief.</li>
+  </ol>`,
+  guideDockerTitle:"Docker (Container)",
+  guideDockerBody:`<ol>
+  <li>Bepaal welke hostmap naar <code>/config</code> is gemount (bijv. onder <code>volumes</code> in <code>docker-compose.yml</code>, of via <code>docker inspect &lt;container&gt; --format '{{range .Mounts}}{{if eq .Destination "/config"}}{{.Source}}{{end}}{{end}}'</code>).</li>
+  <li>Maak daar <code>&lt;host-config-dir&gt;/packages/irradiance_forge.yaml</code> aan met de gegenereerde YAML (maak de map <code>packages</code> indien nodig aan). Gebruik de extensie <code>.yaml</code> (niet <code>.yml</code>).</li>
+  <li>Voeg het volgende toe aan <code>&lt;host-config-dir&gt;/configuration.yaml</code>:<pre><code>homeassistant:
+  packages: !include_dir_named packages</code></pre></li>
+  <li>Controleer de configuratie: <code>docker exec &lt;container&gt; hass --script check_config</code></li>
+  <li>Herstart de container: <code>docker restart &lt;container&gt;</code>. Een volledige herstart is vereist wanneer <code>homeassistant: packages:</code> voor het eerst wordt toegevoegd of wanneer nieuwe <code>rest:</code>-sensoren worden toegevoegd – alleen YAML herladen is niet voldoende.</li>
+  <li>Filteren op <code>irradiance_forge</code> onder <b>Instellingen → Hulpmiddelen → Statussen</b> toont 5 template-sensoren (of 10 zodra ten minste één veld een omvormerlimiet heeft) plus 1 raw-sensor <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> per unieke (helling, azimut)-combinatie – klaar! Gebruik het ingebouwde veld <b>Filter entities</b> („Entiteiten filteren“) in plaats van <code>Ctrl+F</code> in de browser, omdat de Statussen-tabel gevirtualiseerd is; met <code>c</code> open je de snelbalk als alternatief.</li>
+  </ol>`,
+  guideBareTitle:"Bare-Metal (Core / Python venv)",
+  guideBareBody:`<ol>
+  <li>Bepaal de configuratiemap van Home Assistant – meestal <code>~/.homeassistant</code> of <code>/home/homeassistant/.homeassistant</code> (afhankelijk van de installatie en de systemd-gebruiker).</li>
+  <li>Maak daar <code>packages/irradiance_forge.yaml</code> aan met de gegenereerde YAML (maak de map <code>packages</code> indien nodig aan). Gebruik de extensie <code>.yaml</code> (niet <code>.yml</code>).</li>
+  <li>Zorg dat de bestanden eigendom zijn van de gebruiker <code>homeassistant</code>, bijv.: <code>sudo chown -R homeassistant:homeassistant &lt;config-dir&gt;/packages</code></li>
+  <li>Voeg het volgende toe aan <code>&lt;config-dir&gt;/configuration.yaml</code>:<pre><code>homeassistant:
+  packages: !include_dir_named packages</code></pre></li>
+  <li>Controleer de configuratie met de virtualenv-binary – <code>hass</code> staat meestal niet in de globale <code>PATH</code> (bijv. <code>/srv/homeassistant/bin/hass</code>): <code>&lt;venv&gt;/bin/hass --script check_config -c &lt;config-dir&gt;</code></li>
+  <li>Herstart de systemd-service van Home Assistant (pas indien nodig de unitnaam aan): <code>sudo systemctl restart home-assistant@homeassistant</code>. Een volledige herstart is vereist wanneer <code>homeassistant: packages:</code> voor het eerst wordt toegevoegd of wanneer nieuwe <code>rest:</code>-sensoren worden toegevoegd – alleen YAML herladen is niet voldoende.</li>
+  <li>Filteren op <code>irradiance_forge</code> onder <b>Instellingen → Hulpmiddelen → Statussen</b> toont 5 template-sensoren (of 10 zodra ten minste één veld een omvormerlimiet heeft) plus 1 raw-sensor <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> per unieke (helling, azimut)-combinatie – klaar! Gebruik het ingebouwde veld <b>Filter entities</b> („Entiteiten filteren“) in plaats van <code>Ctrl+F</code> in de browser, omdat de Statussen-tabel gevirtualiseerd is; met <code>c</code> open je de snelbalk als alternatief.</li>
+  </ol>`,
+  errCoords:"Voer geldige coördinaten in (breedte −90…90, lengte −180…180).",
+  errFields:"Maak minimaal één PV-veld met vermogen > 0 aan.",
+  errPower:"Elk PV-veld heeft een vermogen in Wp nodig (groter dan 0).",
+  errName:"Elk PV-veld heeft een unieke naam nodig.",
+  legal:"Alle waarden zijn vrijblijvende voorspellingen op basis van weermodellen – geen garantie, geen aansprakelijkheid voor economische of technische beslissingen.",
+  attribution:'Solar generation estimates calculated by IrradianceForge using weather data by <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>).',
+  yamlTitle:"IrradianceForge – zonne-opbrengstverwachting",
+  names:{today:"Opbrengst vandaag",remaining:"Resterende opbrengst vandaag",tomorrow:"Opbrengst morgen",day3:"Opbrengst overmorgen",power:"Vermogen nu",
+    sys:{today:"Systeemopbrengst vandaag",remaining:"Resterende systeemopbrengst vandaag",tomorrow:"Systeemopbrengst morgen",day3:"Systeemopbrengst overmorgen",power:"Systeemvermogen nu"}},
+  unitPrefix:"Zonne-", fieldSuffix:"veld"
+},
+fr:{
+  tagline:"Générateur YAML pour Home Assistant : prévisions de production solaire",
+  kofiTitle:"Soutenir IrradianceForge", kofiFallback:"Soutenir robdidu sur Ko-fi",
+  secLocation:"Emplacement & Système", latitude:"Latitude", longitude:"Longitude",
+  losses:"Pertes système en %", interval:"Intervalle de rafraîchissement (minutes)",
+  lossesHint:"Forfait pour les pertes de câble, de température et d'onduleur (par défaut : 10 %).",
+  intervalHint:"À quelle fréquence Home Assistant doit-il interroger l'API Open-Meteo ?",
+  useGeo:"Détecter ma position", fmtLabel:"Format horaire", noTime:"— / Aucun",
+  geoHint:"La géolocalisation est utilisée uniquement dans le navigateur et transmise à l'API Open-Meteo – rien n'est stocké sur un serveur.",
+  locPasteLabel:"Coller un emplacement (Google Maps, coordonnées)",
+  locPastePh:"p. ex. 52.535196, 13.553524 ou collez un lien Google Maps",
+  locPasteHint:"Accepte les coordonnées (décimales ou degrés/minutes/secondes), les liens Google Maps et la notation N/S/E/W. La latitude et la longitude sont remplies automatiquement.",
+  locPasteOk:"Coordonnées appliquées : {lat}, {lon}",
+  locPasteFail:"Aucun format de coordonnées valide reconnu.",
+  geoOk:"Position appliquée.", geoFail:"Impossible de détecter la position.",
+  secFields:"Champs PV / groupes d'onduleurs", addField:"Ajouter un champ PV",
+  fieldName:"Nom du champ (ex. Balcon sud)", fieldYieldName:"Nom affiché de la production (sert de base aux noms des capteurs)",
+  power:"Puissance en Wc", tilt:"Inclinaison en degrés (0–90°)",
+  tiltHint:"0° = complètement plat / horizontal (toiture-terrasse), 30–35° = toit pentu typique, 90° = vertical (façade / garde-corps de balcon).",
+  qTiltFlat:"Plat 0°", qTiltFlatRoof:"Toit plat 15°", qTiltRoof:"Toit 35°", qTiltWall:"Façade 90°",
+  azimuth:"Orientation / azimut en degrés (−180 … +180)",
+  azHint:"Hémisphère nord : Sud = 0°, Est = −90°, Ouest = +90°, Nord = ±180°. Dans l'hémisphère sud, le nord est 0° – décaler de 180° (sud propre = ±180°).",
+  quickEast:"Est", quickSouth:"Sud", quickWest:"Ouest", quickNorth:"Nord",
+  inverterLimit:"Limite onduleur / clipping en watts (facultatif)", inverterHint:"Facultatif – pertinent uniquement pour l'injection AC directe. Crée des capteurs système supplémentaires avec écrêtage ; les productions module illimitées pour le stockage DC sont toujours calculées. Laisser vide = aucune limite.",
+  shading:"Ombrage", shadeBefore:"Ombré avant", shadeAfter:"Ombré à partir de",
+  shadeFactor:"Irradiance résiduelle à l'ombre en %",
+  shadeHint:"En dehors de la fenêtre d'ombrage, le soleil brille pleinement ; à l'intérieur, le facteur résiduel s'applique (lumière diffuse uniquement).",
+  reset:"Tout réinitialiser", resetConfirm:"Supprimer la configuration enregistrée et revenir à l'exemple ?", resetDone:"Configuration standard rétablie.", restored:"Configuration enregistrée chargée.",
+  generate:"Générer le YAML et l'aperçu en direct", previewTitle:"Aperçu de la production quotidienne",
+  dayLimitHint:"Limite quotidienne de l'aperçu en direct atteinte – données de démo actives. Utilisez le YAML dans Home Assistant pour des mises à jour régulières.",
+  kpiModule:"Énergie module maximale possible", kpiSystem:"Énergie système avec écrêtage onduleur", kpiPeak:"Puissance crête du jour",
+  perFieldTitle:"Répartition par champ PV", thField:"Champ PV", thModule:"Module (kWh)", thSystem:"Système (kWh)", thShare:"Part",
+  badgeLive:"Données en direct : Open-Meteo", badgeDemo:"Données de démo : journée ensoleillée", badgeDemoCloudy:"Données de démo : temps partiellement nuageux",
+  dayToday:"Aujourd'hui", dayTomorrow:"Demain", tipShaded:"à l'ombre", tipClipped:"écrêtage onduleur actif",
+  rateHint:"La requête en direct utilise votre propre quota gratuit Open-Meteo (10 000 appels/jour, CC BY 4.0). En cas d'erreur réseau, un profil démo de journée d'été est calculé automatiquement.",
+  outTitle:"YAML prêt à l'emploi pour Home Assistant (format package)",
+  copy:"Copier dans le presse-papiers", copied:"Copié dans le presse-papiers !",
+  download:"Télécharger sous irradiance_forge.yaml",
+  howtoTitle:"Installation dans Home Assistant",
+  howtoIntro:"Le fichier YAML généré fonctionne de la même manière pour tous les types d'installation. Choisissez votre environnement :",
+  guideOsTitle:"Home Assistant OS (HA-OS)",
+  guideOsBody:`<ol>
+  <li>Dans Home Assistant, ouvrez <b>Paramètres → Applications → Boutique des applications</b>, puis installez et ouvrez <b>File editor</b> ou <b>Studio Code Server</b>.</li>
+  <li>Dans le répertoire de configuration <code>/config</code>, créez le dossier <code>packages</code> s'il n'existe pas, puis créez <code>packages/irradiance_forge.yaml</code> avec le YAML généré. Utilisez l'extension <code>.yaml</code> (et non <code>.yml</code>). Remarque : <b>File editor</b> affiche <code>/config</code> sous <code>/homeassistant</code> – les deux pointent vers le même dossier ; ne créez donc pas de dossier imbriqué <code>/homeassistant/config/packages/</code>.</li>
+  <li>Ajoutez ce qui suit dans <code>/config/configuration.yaml</code> (s'il n'y figure pas déjà) :<pre><code>homeassistant:
+  packages: !include_dir_named packages</code></pre></li>
+  <li>Validez la configuration dans <b>Paramètres → Outils → YAML</b>, puis redémarrez complètement Home Assistant via <b>Paramètres → Système → Redémarrer</b>. Un redémarrage complet est nécessaire lors du premier ajout de <code>homeassistant: packages:</code> dans <code>configuration.yaml</code> et à chaque ajout de nouveaux capteurs <code>rest:</code> – recharger toute la configuration YAML ne suffit alors pas.</li>
+  <li>Un filtre sur <code>irradiance_forge</code> dans <b>Paramètres → Outils → États</b> affiche 5 capteurs template (ou 10 dès qu'au moins un champ a une limite d'onduleur) plus 1 capteur brut <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> par paire unique (inclinaison, azimut) – terminé ! Utilisez le champ intégré <b>Filter entities</b> (« Filtrer les entités ») plutôt que <code>Ctrl+F</code> du navigateur, car la table États est virtualisée ; la touche <code>c</code> ouvre la barre rapide en alternative.</li>
+  </ol>`,
+  guideDockerTitle:"Docker (Container)",
+  guideDockerBody:`<ol>
+  <li>Repérez le dossier de l'hôte monté sur <code>/config</code> (par ex. sous <code>volumes</code> dans <code>docker-compose.yml</code>, ou avec <code>docker inspect &lt;container&gt; --format '{{range .Mounts}}{{if eq .Destination "/config"}}{{.Source}}{{end}}{{end}}'</code>).</li>
+  <li>Créez <code>&lt;host-config-dir&gt;/packages/irradiance_forge.yaml</code> avec le YAML généré (créez le dossier <code>packages</code> si nécessaire). Utilisez l'extension <code>.yaml</code> (et non <code>.yml</code>).</li>
+  <li>Ajoutez ce qui suit dans <code>&lt;host-config-dir&gt;/configuration.yaml</code> :<pre><code>homeassistant:
+  packages: !include_dir_named packages</code></pre></li>
+  <li>Validez la configuration : <code>docker exec &lt;container&gt; hass --script check_config</code></li>
+  <li>Redémarrez le conteneur : <code>docker restart &lt;container&gt;</code>. Un redémarrage complet est nécessaire lors du premier ajout de <code>homeassistant: packages:</code> et à chaque ajout de nouveaux capteurs <code>rest:</code> – recharger le YAML ne suffit pas.</li>
+  <li>Un filtre sur <code>irradiance_forge</code> dans <b>Paramètres → Outils → États</b> affiche 5 capteurs template (ou 10 dès qu'au moins un champ a une limite d'onduleur) plus 1 capteur brut <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> par paire unique (inclinaison, azimut) – terminé ! Utilisez le champ intégré <b>Filter entities</b> (« Filtrer les entités ») plutôt que <code>Ctrl+F</code> du navigateur, car la table États est virtualisée ; la touche <code>c</code> ouvre la barre rapide en alternative.</li>
+  </ol>`,
+  guideBareTitle:"Bare-Metal (Core / Python venv)",
+  guideBareBody:`<ol>
+  <li>Localisez le répertoire de configuration de Home Assistant – généralement <code>~/.homeassistant</code> ou <code>/home/homeassistant/.homeassistant</code> (selon l'installation et l'utilisateur systemd).</li>
+  <li>Créez-y <code>packages/irradiance_forge.yaml</code> avec le YAML généré (créez le dossier <code>packages</code> si nécessaire). Utilisez l'extension <code>.yaml</code> (et non <code>.yml</code>).</li>
+  <li>Assurez-vous que les fichiers appartiennent à l'utilisateur <code>homeassistant</code>, par ex. : <code>sudo chown -R homeassistant:homeassistant &lt;config-dir&gt;/packages</code></li>
+  <li>Ajoutez ce qui suit dans <code>&lt;config-dir&gt;/configuration.yaml</code> :<pre><code>homeassistant:
+  packages: !include_dir_named packages</code></pre></li>
+  <li>Validez la configuration avec le binaire de l'environnement virtuel – <code>hass</code> n'est généralement pas dans le <code>PATH</code> global (par ex. <code>/srv/homeassistant/bin/hass</code>) : <code>&lt;venv&gt;/bin/hass --script check_config -c &lt;config-dir&gt;</code></li>
+  <li>Redémarrez le service systemd de Home Assistant (adaptez le nom de l'unité si nécessaire) : <code>sudo systemctl restart home-assistant@homeassistant</code>. Un redémarrage complet est nécessaire lors du premier ajout de <code>homeassistant: packages:</code> et à chaque ajout de nouveaux capteurs <code>rest:</code> – recharger le YAML ne suffit pas.</li>
+  <li>Un filtre sur <code>irradiance_forge</code> dans <b>Paramètres → Outils → États</b> affiche 5 capteurs template (ou 10 dès qu'au moins un champ a une limite d'onduleur) plus 1 capteur brut <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> par paire unique (inclinaison, azimut) – terminé ! Utilisez le champ intégré <b>Filter entities</b> (« Filtrer les entités ») plutôt que <code>Ctrl+F</code> du navigateur, car la table États est virtualisée ; la touche <code>c</code> ouvre la barre rapide en alternative.</li>
+  </ol>`,
+  errCoords:"Saisissez des coordonnées valides (latitude −90…90, longitude −180…180).",
+  errFields:"Créez au moins un champ PV avec une puissance > 0.",
+  errPower:"Chaque champ PV a besoin d'une puissance en Wc (supérieure à 0).",
+  errName:"Chaque champ PV a besoin d'un nom unique.",
+  legal:"Toutes les valeurs sont des prévisions non contractuelles basées sur des modèles météo – aucune garantie, aucune responsabilité pour les décisions économiques ou techniques.",
+  attribution:'Solar generation estimates calculated by IrradianceForge using weather data by <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>).',
+  yamlTitle:"IrradianceForge – prévision de production solaire",
+  names:{today:"Production aujourd'hui",remaining:"Production restante aujourd'hui",tomorrow:"Production demain",day3:"Production après-demain",power:"Puissance actuelle",
+    sys:{today:"Production système aujourd'hui",remaining:"Production système restante aujourd'hui",tomorrow:"Production système demain",day3:"Production système après-demain",power:"Puissance système actuelle"}},
+  unitPrefix:"Solaire", fieldSuffix:"champ"
+},
+es:{
+  tagline:"Generador YAML para Home Assistant: pronósticos de producción solar",
+  kofiTitle:"Apoya IrradianceForge", kofiFallback:"Apoya a robdidu en Ko-fi",
+  secLocation:"Ubicación y Sistema", latitude:"Latitud", longitude:"Longitud",
+  losses:"Pérdidas del sistema en %", interval:"Intervalo de actualización (minutos)",
+  lossesHint:"Porcentaje global para pérdidas de cable, temperatura e inversor (por defecto: 10 %).",
+  intervalHint:"¿Cada cuánto debe Home Assistant consultar la API de Open-Meteo?",
+  useGeo:"Detectar ubicación actual", fmtLabel:"Formato de hora", noTime:"— / Ninguno",
+  geoHint:"La geolocalización se usa solo en el navegador y se envía a la API de Open-Meteo – nada se guarda en un servidor.",
+  locPasteLabel:"Pegar ubicación (Google Maps, coordenadas)",
+  locPastePh:"p. ej. 52.535196, 13.553524 o pega un enlace de Google Maps",
+  locPasteHint:"Acepta coordenadas (decimales o grados/minutos/segundos), enlaces de Google Maps y notación N/S/E/W. La latitud y la longitud se rellenan automáticamente.",
+  locPasteOk:"Coordenadas aplicadas: {lat}, {lon}",
+  locPasteFail:"No se reconoció un formato de coordenadas válido.",
+  geoOk:"Ubicación aplicada.", geoFail:"No se pudo detectar la ubicación.",
+  secFields:"Campos FV / grupos de inversor", addField:"Añadir campo FV",
+  fieldName:"Nombre del campo (p. ej. Balcón sur)", fieldYieldName:"Nombre visible de la producción (base para los nombres de sensores)",
+  power:"Potencia en Wp", tilt:"Inclinación en grados (0–90°)",
+  tiltHint:"0° = completamente plano / horizontal (cubierta plana), 30–35° = tejado inclinado típico, 90° = vertical (fachada / barandilla de balcón).",
+  qTiltFlat:"Plano 0°", qTiltFlatRoof:"Cubierta plana 15°", qTiltRoof:"Tejado 35°", qTiltWall:"Fachada 90°",
+  azimuth:"Orientación / acimut en grados (−180 … +180)",
+  azHint:"Hemisferio norte: Sur = 0°, Este = −90°, Oeste = +90°, Norte = ±180°. En el hemisferio sur el norte es 0° – desplace 180° (sur propio = ±180°).",
+  quickEast:"Este", quickSouth:"Sur", quickWest:"Oeste", quickNorth:"Norte",
+  inverterLimit:"Límite de inversor / clipping en vatios (opcional)", inverterHint:"Opcional – solo relevante para inyección AC directa. Genera sensores de sistema adicionales con recorte; los rendimientos ilimitados del módulo para almacenamiento en DC se calculan siempre. Vacío = sin límite.",
+  shading:"Sombreado", shadeBefore:"Sombra antes de", shadeAfter:"Sombra a partir de",
+  shadeFactor:"Irradiancia residual con sombra en %",
+  shadeHint:"Fuera de la ventana de sombra el sol brilla al máximo; dentro se aplica el factor residual (solo luz difusa).",
+  reset:"Restablecer todo", resetConfirm:"¿Seguro que quieres borrar la configuración guardada y volver al ejemplo?", resetDone:"Restablecida la configuración estándar.", restored:"Configuración guardada cargada.",
+  generate:"Generar YAML y vista previa en directo", previewTitle:"Vista previa de la producción diaria",
+  dayLimitHint:"Límite diario de vista previa en directo alcanzado – datos de demostración activos. Usa el YAML en Home Assistant para actualizaciones periódicas.",
+  kpiModule:"Energía máxima posible del módulo", kpiSystem:"Energía del sistema con recorte del inversor", kpiPeak:"Potencia máxima del día",
+  perFieldTitle:"Desglose por campo FV", thField:"Campo FV", thModule:"Módulo (kWh)", thSystem:"Sistema (kWh)", thShare:"Proporción",
+  badgeLive:"Datos en directo: Open-Meteo", badgeDemo:"Datos de demostración: día soleado", badgeDemoCloudy:"Datos de demostración: cielo parcialmente nublado",
+  dayToday:"Hoy", dayTomorrow:"Mañana", tipShaded:"con sombra", tipClipped:"límite de inversor activo",
+  rateHint:"La consulta en directo usa tu propia cuota gratuita de Open-Meteo (10.000 llamadas/día, CC BY 4.0). Ante errores de red se calcula automáticamente un perfil de demostración de día de verano.",
+  outTitle:"YAML listo para usar en Home Assistant (formato package)",
+  copy:"Copiar al portapapeles", copied:"¡Copiado al portapapeles!",
+  download:"Descargar como irradiance_forge.yaml",
+  howtoTitle:"Instalación en Home Assistant",
+  howtoIntro:"El archivo YAML generado funciona igual en todos los tipos de instalación. Elige tu entorno:",
+  guideOsTitle:"Home Assistant OS (HA-OS)",
+  guideOsBody:`<ol>
+  <li>En Home Assistant, abre <b>Configuración → Aplicaciones → Tienda de aplicaciones</b>, instala y abre <b>File editor</b> o <b>Studio Code Server</b>.</li>
+  <li>En el directorio de configuración <code>/config</code>, crea la carpeta <code>packages</code> si no existe y crea <code>packages/irradiance_forge.yaml</code> con el YAML generado. Usa la extensión <code>.yaml</code> (no <code>.yml</code>). Nota: <b>File editor</b> muestra <code>/config</code> como <code>/homeassistant</code> – ambas rutas apuntan a la misma carpeta, así que no crees una carpeta anidada <code>/homeassistant/config/packages/</code>.</li>
+  <li>Añade lo siguiente en <code>/config/configuration.yaml</code> (si aún no está):<pre><code>homeassistant:
+  packages: !include_dir_named packages</code></pre></li>
+  <li>Valida la configuración en <b>Configuración → Herramientas → YAML</b> y, a continuación, reinicia Home Assistant por completo en <b>Configuración → Sistema → Reiniciar</b>. Es necesario un reinicio completo al añadir <code>homeassistant: packages:</code> a <code>configuration.yaml</code> por primera vez y siempre que se añadan nuevos sensores <code>rest:</code>: recargar toda la configuración YAML no basta.</li>
+  <li>Al filtrar <code>irradiance_forge</code> en <b>Configuración → Herramientas → Estados</b> aparecen 5 sensores de plantilla (o 10 si al menos un campo tiene límite de inversor) más 1 sensor raw <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> por cada par único (inclinación, acimut) – ¡listo! Usa el campo integrado <b>Filter entities</b> («Filtrar entidades») en lugar de <code>Ctrl+F</code> del navegador, porque la tabla de Estados está virtualizada; como alternativa, <code>c</code> abre la barra rápida.</li>
+  </ol>`,
+  guideDockerTitle:"Docker (Container)",
+  guideDockerBody:`<ol>
+  <li>Localiza qué carpeta del host está montada en <code>/config</code> (p. ej. en <code>volumes</code> dentro de <code>docker-compose.yml</code> o mediante <code>docker inspect &lt;container&gt; --format '{{range .Mounts}}{{if eq .Destination "/config"}}{{.Source}}{{end}}{{end}}'</code>).</li>
+  <li>Crea <code>&lt;host-config-dir&gt;/packages/irradiance_forge.yaml</code> con el YAML generado (crea la carpeta <code>packages</code> si es necesario). Usa la extensión <code>.yaml</code> (no <code>.yml</code>).</li>
+  <li>Añade lo siguiente en <code>&lt;host-config-dir&gt;/configuration.yaml</code>:<pre><code>homeassistant:
+  packages: !include_dir_named packages</code></pre></li>
+  <li>Valida la configuración: <code>docker exec &lt;container&gt; hass --script check_config</code></li>
+  <li>Reinicia el contenedor: <code>docker restart &lt;container&gt;</code>. Es necesario un reinicio completo al añadir <code>homeassistant: packages:</code> por primera vez y siempre que se añadan nuevos sensores <code>rest:</code>: recargar el YAML no basta.</li>
+  <li>Al filtrar <code>irradiance_forge</code> en <b>Configuración → Herramientas → Estados</b> aparecen 5 sensores de plantilla (o 10 si al menos un campo tiene límite de inversor) más 1 sensor raw <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> por cada par único (inclinación, acimut) – ¡listo! Usa el campo integrado <b>Filter entities</b> («Filtrar entidades») en lugar de <code>Ctrl+F</code> del navegador, porque la tabla de Estados está virtualizada; como alternativa, <code>c</code> abre la barra rápida.</li>
+  </ol>`,
+  guideBareTitle:"Bare-Metal (Core / Python venv)",
+  guideBareBody:`<ol>
+  <li>Localiza el directorio de configuración de Home Assistant – normalmente <code>~/.homeassistant</code> o <code>/home/homeassistant/.homeassistant</code> (según la instalación y el usuario de systemd).</li>
+  <li>Crea allí <code>packages/irradiance_forge.yaml</code> con el YAML generado (crea la carpeta <code>packages</code> si es necesario). Usa la extensión <code>.yaml</code> (no <code>.yml</code>).</li>
+  <li>Asegúrate de que los archivos pertenecen al usuario <code>homeassistant</code>, p. ej.: <code>sudo chown -R homeassistant:homeassistant &lt;config-dir&gt;/packages</code></li>
+  <li>Añade lo siguiente en <code>&lt;config-dir&gt;/configuration.yaml</code>:<pre><code>homeassistant:
+  packages: !include_dir_named packages</code></pre></li>
+  <li>Valida la configuración con el binario del entorno virtual – <code>hass</code> normalmente no está en el <code>PATH</code> global (por ejemplo, <code>/srv/homeassistant/bin/hass</code>): <code>&lt;venv&gt;/bin/hass --script check_config -c &lt;config-dir&gt;</code></li>
+  <li>Reinicia el servicio systemd de Home Assistant (ajusta el nombre de la unidad si es necesario): <code>sudo systemctl restart home-assistant@homeassistant</code>. Es necesario un reinicio completo al añadir <code>homeassistant: packages:</code> por primera vez y siempre que se añadan nuevos sensores <code>rest:</code>: recargar el YAML no basta.</li>
+  <li>Al filtrar <code>irradiance_forge</code> en <b>Configuración → Herramientas → Estados</b> aparecen 5 sensores de plantilla (o 10 si al menos un campo tiene límite de inversor) más 1 sensor raw <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> por cada par único (inclinación, acimut) – ¡listo! Usa el campo integrado <b>Filter entities</b> («Filtrar entidades») en lugar de <code>Ctrl+F</code> del navegador, porque la tabla de Estados está virtualizada; como alternativa, <code>c</code> abre la barra rápida.</li>
+  </ol>`,
+  errCoords:"Introduce coordenadas válidas (latitud −90…90, longitud −180…180).",
+  errFields:"Crea al menos un campo FV con potencia > 0.",
+  errPower:"Cada campo FV necesita una potencia en Wp (mayor que 0).",
+  errName:"Cada campo FV necesita un nombre único.",
+  legal:"Todos los valores son pronósticos no vinculantes basados en modelos meteorológicos – sin garantía ni responsabilidad por decisiones económicas o técnicas.",
+  attribution:'Solar generation estimates calculated by IrradianceForge using weather data by <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>).',
+  yamlTitle:"IrradianceForge – pronóstico de producción solar",
+  names:{today:"Producción hoy",remaining:"Producción restante hoy",tomorrow:"Producción mañana",day3:"Producción pasado mañana",power:"Potencia actual",
+    sys:{today:"Producción del sistema hoy",remaining:"Producción restante del sistema hoy",tomorrow:"Producción del sistema mañana",day3:"Producción del sistema pasado mañana",power:"Potencia del sistema actual"}},
+  unitPrefix:"Solar", fieldSuffix:"campo"
+},
+it:{
+  tagline:"Generatore YAML per Home Assistant: previsioni di resa solare",
+  kofiTitle:"Supporta IrradianceForge", kofiFallback:"Supporta robdidu su Ko-fi",
+  secLocation:"Posizione e Sistema", latitude:"Latitudine", longitude:"Longitudine",
+  losses:"Perdite di sistema in %", interval:"Intervallo di aggiornamento (minuti)",
+  lossesHint:"Percentuale forfettaria per perdite di cavo, temperatura e inverter (predefinito: 10 %).",
+  intervalHint:"Ogni quanto Home Assistant deve interrogare l'API Open-Meteo?",
+  useGeo:"Rileva posizione attuale", fmtLabel:"Formato orario", noTime:"— / Nessuno",
+  geoHint:"La geolocalizzazione è usata solo nel browser e passata all'API Open-Meteo – nulla è salvato su un server.",
+  locPasteLabel:"Incolla posizione (Google Maps, coordinate)",
+  locPastePh:"ad es. 52.535196, 13.553524 oppure incolla un link di Google Maps",
+  locPasteHint:"Accetta coordinate (decimali o gradi/minuti/secondi), link di Google Maps e notazione N/S/E/W. Latitudine e longitudine vengono compilate automaticamente.",
+  locPasteOk:"Coordinate applicate: {lat}, {lon}",
+  locPasteFail:"Nessun formato di coordinate valido riconosciuto.",
+  geoOk:"Posizione applicata.", geoFail:"Impossibile rilevare la posizione.",
+  secFields:"Campi FV / gruppi inverter", addField:"Aggiungi campo FV",
+  fieldName:"Nome del campo (es. Balcone sud)", fieldYieldName:"Nome visualizzato della resa (base per i nomi dei sensori)",
+  power:"Potenza in Wp", tilt:"Inclinazione in gradi (0–90°)",
+  tiltHint:"0° = completamente piatto / orizzontale (tetto piano), 30–35° = tetto spiovente tipico, 90° = verticale (facciata / ringhiera del balcone).",
+  qTiltFlat:"Piatto 0°", qTiltFlatRoof:"Tetto piano 15°", qTiltRoof:"Tetto 35°", qTiltWall:"Facciata 90°",
+  azimuth:"Orientamento / azimut in gradi (−180 … +180)",
+  azHint:"Emisfero nord: Sud = 0°, Est = −90°, Ovest = +90°, Nord = ±180°. Nell'emisfero sud il nord è 0° – spostare di 180° (sud proprio = ±180°).",
+  quickEast:"Est", quickSouth:"Sud", quickWest:"Ovest", quickNorth:"Nord",
+  inverterLimit:"Limite inverter / clipping in watt (facoltativo)", inverterHint:"Facoltativo – rilevante solo per l'immissione AC diretta. Genera sensori di sistema aggiuntivi con clipping; le rese illimitate del modulo per lo storage DC sono sempre calcolate. Lasciare vuoto = nessun limite.",
+  shading:"Ombreggiamento", shadeBefore:"In ombra prima delle", shadeAfter:"In ombra dalle",
+  shadeFactor:"Irradianza residua in ombra in %",
+  shadeHint:"Fuori dalla finestra di ombra il sole splende al massimo; dentro si applica il fattore residuo (solo luce diffusa).",
+  reset:"Reimposta tutto", resetConfirm:"Eliminare la configurazione salvata e tornare all'esempio?", resetDone:"Configurazione standard ripristinata.", restored:"Configurazione salvata caricata.",
+  generate:"Genera YAML e anteprima live", previewTitle:"Anteprima della resa giornaliera",
+  dayLimitHint:"Limite giornaliero di anteprima live raggiunto – dati demo attivi. Usa il YAML in Home Assistant per aggiornamenti regolari.",
+  kpiModule:"Energia massima possibile del modulo", kpiSystem:"Energia di sistema con limite inverter", kpiPeak:"Potenza di picco giornaliera",
+  perFieldTitle:"Dettaglio per campo FV", thField:"Campo FV", thModule:"Modulo (kWh)", thSystem:"Sistema (kWh)", thShare:"Quota",
+  badgeLive:"Dati live: Open-Meteo", badgeDemo:"Dati demo: giornata soleggiata", badgeDemoCloudy:"Dati demo: cielo parzialmente nuvoloso",
+  dayToday:"Oggi", dayTomorrow:"Domani", tipShaded:"in ombra", tipClipped:"limite inverter attivo",
+  rateHint:"La richiesta live usa la tua quota gratuita di Open-Meteo (10.000 chiamate/giorno, CC BY 4.0). In caso di errori di rete viene calcolato automaticamente un profilo demo di giornata estiva.",
+  outTitle:"YAML pronto all'uso per Home Assistant (formato package)",
+  copy:"Copia negli appunti", copied:"Copiato negli appunti!",
+  download:"Scarica come irradiance_forge.yaml",
+  howtoTitle:"Installazione in Home Assistant",
+  howtoIntro:"Il file YAML generato funziona allo stesso modo per ogni tipo di installazione. Scegli il tuo ambiente:",
+  guideOsTitle:"Home Assistant OS (HA-OS)",
+  guideOsBody:`<ol>
+  <li>In Home Assistant apri <b>Impostazioni → App → App Store</b>, installa e apri <b>File editor</b> oppure <b>Studio Code Server</b>.</li>
+  <li>Nella directory di configurazione <code>/config</code> crea la cartella <code>packages</code> se non esiste e crea <code>packages/irradiance_forge.yaml</code> con lo YAML generato. Usa l'estensione <code>.yaml</code> (non <code>.yml</code>). Nota: <b>File editor</b> mostra <code>/config</code> come <code>/homeassistant</code> – entrambi i percorsi indicano la stessa cartella, quindi non creare una cartella annidata <code>/homeassistant/config/packages/</code>.</li>
+  <li>Aggiungi quanto segue in <code>/config/configuration.yaml</code> (se non è già presente):<pre><code>homeassistant:
+  packages: !include_dir_named packages</code></pre></li>
+  <li>Verifica la configurazione in <b>Impostazioni → Strumenti → YAML</b>, poi riavvia completamente Home Assistant da <b>Impostazioni → Sistema → Riavvia</b>. Un riavvio completo è necessario quando <code>homeassistant: packages:</code> viene aggiunto per la prima volta a <code>configuration.yaml</code> e ogni volta che vengono aggiunti nuovi sensori <code>rest:</code>: ricaricare tutta la configurazione YAML non basta.</li>
+  <li>Filtrando <code>irradiance_forge</code> in <b>Impostazioni → Strumenti → Stati</b> compaiono 5 sensori template (o 10 se almeno un campo ha un limite inverter) più 1 sensore raw <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> per ogni coppia univoca (inclinazione, azimut) – fatto! Usa il campo integrato <b>Filter entities</b> («Filtra entità») invece di <code>Ctrl+F</code> del browser, perché la tabella Stati è virtualizzata; in alternativa <code>c</code> apre la barra rapida.</li>
+  </ol>`,
+  guideDockerTitle:"Docker (Container)",
+  guideDockerBody:`<ol>
+  <li>Individua quale cartella dell'host è montata su <code>/config</code> (ad es. sotto <code>volumes</code> in <code>docker-compose.yml</code>, oppure con <code>docker inspect &lt;container&gt; --format '{{range .Mounts}}{{if eq .Destination "/config"}}{{.Source}}{{end}}{{end}}'</code>).</li>
+  <li>Crea <code>&lt;host-config-dir&gt;/packages/irradiance_forge.yaml</code> con lo YAML generato (crea la cartella <code>packages</code> se necessario). Usa l'estensione <code>.yaml</code> (non <code>.yml</code>).</li>
+  <li>Aggiungi quanto segue in <code>&lt;host-config-dir&gt;/configuration.yaml</code>:<pre><code>homeassistant:
+  packages: !include_dir_named packages</code></pre></li>
+  <li>Verifica la configurazione: <code>docker exec &lt;container&gt; hass --script check_config</code></li>
+  <li>Riavvia il container: <code>docker restart &lt;container&gt;</code>. Un riavvio completo è necessario quando <code>homeassistant: packages:</code> viene aggiunto per la prima volta e ogni volta che vengono aggiunti nuovi sensori <code>rest:</code>: ricaricare YAML non basta.</li>
+  <li>Filtrando <code>irradiance_forge</code> in <b>Impostazioni → Strumenti → Stati</b> compaiono 5 sensori template (o 10 se almeno un campo ha un limite inverter) più 1 sensore raw <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> per ogni coppia univoca (inclinazione, azimut) – fatto! Usa il campo integrato <b>Filter entities</b> («Filtra entità») invece di <code>Ctrl+F</code> del browser, perché la tabella Stati è virtualizzata; in alternativa <code>c</code> apre la barra rapida.</li>
+  </ol>`,
+  guideBareTitle:"Bare-Metal (Core / Python venv)",
+  guideBareBody:`<ol>
+  <li>Individua la directory di configurazione di Home Assistant – di solito <code>~/.homeassistant</code> o <code>/home/homeassistant/.homeassistant</code> (a seconda dell'installazione e dell'utente systemd).</li>
+  <li>Crea qui <code>packages/irradiance_forge.yaml</code> con lo YAML generato (crea la cartella <code>packages</code> se necessario). Usa l'estensione <code>.yaml</code> (non <code>.yml</code>).</li>
+  <li>Assicurati che i file appartengano all'utente <code>homeassistant</code>, ad es.: <code>sudo chown -R homeassistant:homeassistant &lt;config-dir&gt;/packages</code></li>
+  <li>Aggiungi quanto segue in <code>&lt;config-dir&gt;/configuration.yaml</code>:<pre><code>homeassistant:
+  packages: !include_dir_named packages</code></pre></li>
+  <li>Verifica la configurazione con il binario del virtualenv – <code>hass</code> di solito non è nel <code>PATH</code> globale (ad esempio <code>/srv/homeassistant/bin/hass</code>): <code>&lt;venv&gt;/bin/hass --script check_config -c &lt;config-dir&gt;</code></li>
+  <li>Riavvia il servizio systemd di Home Assistant (adatta il nome dell'unità se necessario): <code>sudo systemctl restart home-assistant@homeassistant</code>. Un riavvio completo è necessario quando <code>homeassistant: packages:</code> viene aggiunto per la prima volta e ogni volta che vengono aggiunti nuovi sensori <code>rest:</code>: ricaricare YAML non basta.</li>
+  <li>Filtrando <code>irradiance_forge</code> in <b>Impostazioni → Strumenti → Stati</b> compaiono 5 sensori template (o 10 se almeno un campo ha un limite inverter) più 1 sensore raw <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> per ogni coppia univoca (inclinazione, azimut) – fatto! Usa il campo integrato <b>Filter entities</b> («Filtra entità») invece di <code>Ctrl+F</code> del browser, perché la tabella Stati è virtualizzata; in alternativa <code>c</code> apre la barra rapida.</li>
+  </ol>`,
+  errCoords:"Inserisci coordinate valide (latitudine −90…90, longitudine −180…180).",
+  errFields:"Crea almeno un campo FV con potenza > 0.",
+  errPower:"Ogni campo FV richiede una potenza in Wp (maggiore di 0).",
+  errName:"Ogni campo FV richiede un nome univoco.",
+  legal:"Tutti i valori sono previsioni non vincolanti basate su modelli meteorologici – nessuna garanzia o responsabilità per decisioni economiche o tecniche.",
+  attribution:'Solar generation estimates calculated by IrradianceForge using weather data by <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>).',
+  yamlTitle:"IrradianceForge – previsione di resa solare",
+  names:{today:"Resa oggi",remaining:"Resa residua oggi",tomorrow:"Resa domani",day3:"Resa dopodomani",power:"Potenza attuale",
+    sys:{today:"Resa del sistema oggi",remaining:"Resa residua del sistema oggi",tomorrow:"Resa del sistema domani",day3:"Resa del sistema dopodomani",power:"Potenza attuale del sistema"}},
+  unitPrefix:"Solare", fieldSuffix:"campo"
+}};
+
+/* ============================================================
+   2. State & DOM-Helfer
+   ============================================================ */
+let lang = "en";
+// Ein Beispiel-Modulfeld vorausgefüllt (1000 Wp Balkon-Kraftwerk, Süd, flach)
+let fields = [{
+  name:"Süd Balkon", yieldName:"Balkon", wp:1000, tilt:6, azimuth:0,
+  inverterW:800, shadeBefore:"09:30", shadeAfter:"17:00", shadeFactor:15
+}];
+
+const $ = id => document.getElementById(id);
+function t(key){ return I18N[lang][key]; }
+function escHtml(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+// YAML-Escaping: doppelte Anführungszeichen mit Backslash-Escapes
+function yq(s){ return '"' + String(s).replace(/\\/g,"\\\\").replace(/"/g,'\\"') + '"'; }
+// Slug für einheitlich englische Entity-IDs: ASCII, kleingeschrieben, Leerzeichen->_
+function slug(s){
+  return String(s).normalize("NFD").replace(/[̀-ͯ]/g,"")
+    .toLowerCase().replace(/ß/g,"ss").replace(/[^a-z0-9]+/g,"_")
+    .replace(/^_+|_+$/g,"") || "field";
+}
+/* ============================================================
+   2b. Auto-Save der Benutzereingaben (localStorage)
+   Speichert bei jeder Eingabe still Formulareinstellungen, Sprache
+   und Modulfelder – ohne YAML-Generierung oder API-Call.
+   ============================================================ */
+const STATE_KEY = "irradiance_forge_state_v1";
+const defaultFields = ()=>[{ name:"Süd Balkon", yieldName:"Balkon", wp:1000, tilt:6, azimuth:0,
+  inverterW:800, shadeBefore:"09:30", shadeAfter:"17:00", shadeFactor:15 }];
+function saveState(){
+  try{
+    localStorage.setItem(STATE_KEY, JSON.stringify({
+      lang, tfmt:time12,
+      loc: { lat: $("lat").value, lon: $("lon").value, loss: $("loss").value, interval: $("interval").value },
+      fields
+    }));
+  }catch(e){ /* Speicher voll o. ä. -> schweigend überspringen */ }
+}
+let stateRestored = false;
+function restoreState(){
+  let st=null;
+  try{ st = JSON.parse(localStorage.getItem(STATE_KEY)); }catch(e){ return false; }
+  if(!st || !st.loc || !Array.isArray(st.fields) || !st.fields.length) return false;
+  $("lat").value = st.loc.lat ?? ""; $("lon").value = st.loc.lon ?? "";
+  $("loss").value = st.loc.loss ?? "10"; $("interval").value = st.loc.interval ?? "30";
+  if(st.lang && I18N[st.lang]) lang = st.lang;
+  if(typeof st.tfmt === "boolean") time12 = st.tfmt;
+  fields = st.fields.map(f => ({
+    name:String(f.name ?? ""), yieldName:String(f.yieldName ?? ""),
+    wp:+f.wp||0, tilt:+f.tilt||0, azimuth:+f.azimuth||0,
+    inverterW:(f.inverterW===null||f.inverterW===undefined||f.inverterW==="")?null:(+f.inverterW||null),
+    shadeBefore:String(f.shadeBefore ?? ""), shadeAfter:String(f.shadeAfter ?? ""),
+    shadeFactor:(+f.shadeFactor||f.shadeFactor===0? +f.shadeFactor : 15),
+    collapsed:!!f.collapsed
+  }));
+  stateRestored = true;
+  return true;
+}
+function resetAll(){
+  if(!confirm(t("resetConfirm"))) return;
+  try{ localStorage.removeItem(STATE_KEY); }catch(e){}
+  stateRestored = false;
+  fields = defaultFields();
+  $("lat").value = "51.1657"; $("lon").value = "10.4514"; $("loss").value = "10"; $("interval").value = "30";
+  lastYaml = ""; $("yamlOut").textContent = ""; $("previewCard").hidden = true; previewState = null;
+  const s = SAMPLE_NAMES[lang]; fields[0].name=s[0]; fields[0].yieldName=s[1];
+  applyI18nStatic(); renderFields();
+  toast("↺ "+t("resetDone"));
+}
+
+function toast(msg){
+  const el = $("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toast._h); toast._h = setTimeout(()=>el.classList.remove("show"), 2200);
+}
+function fmtMin(s){ const p = String(s).split(":"); return (+p[0]||0)*60 + (+p[1]||0); } // "HH:MM" -> Minuten
+/* Extrahiert (lat, lon) aus typischen Standort-Texten:
+   - Google Maps: "52.535196, 13.553524", URLs mit @lat,lon oder !3d..!4d..
+   - Dezimal mit N/S/E/W, Grad/Minuten/Sekunden, "lat: .., lng: .."
+   - Einfaches Zahlenpaar (Komma, Semikolon oder Leerzeichen; auch Dezimalkomma) */
+function parseLocationInput(raw){
+  const s = String(raw ?? "").replace(/[\u00A0\u202F]/g," ").trim();
+  if(!s) return null;
+  const ok = (lat,lon)=> (isFinite(lat) && isFinite(lon) && lat>=-90 && lat<=90 && lon>=-180 && lon<=180) ? {lat, lon} : null;
+  const pair = (a,b)=> ok(parseFloat(a), parseFloat(b));
+  let m;
+  // Google-Maps-Place-Pin: !3dLAT!4dLON (genauer als der Kartenmittelpunkt)
+  m = s.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/i);
+  if(m && pair(m[1], m[2])) return pair(m[1], m[2]);
+  // Google-Maps-URL-Mittelpunkt: /@LAT,LON,ZOOM
+  m = s.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+  if(m && pair(m[1], m[2])) return pair(m[1], m[2]);
+  // URL-Query-Parameter (q=, query=, ll=, center=, …)
+  const qRe = /[?&](?:q|query|ll|sll|center|coords|destination|daddr|saddr)=([^&#]+)/gi;
+  while((m = qRe.exec(s))){
+    let v = m[1];
+    try{ v = decodeURIComponent(v.replace(/\+/g," ")); }catch(e){}
+    const pm = v.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+    if(pm && pair(pm[1], pm[2])) return pair(pm[1], pm[2]);
+  }
+  // "lat: 52.5, lng: 13.5"
+  m = s.match(/(?:lat(?:itude)?)\s*[:=]?\s*(-?\d+(?:\.\d+)?)\s*[,;\s]+\s*(?:lon(?:g(?:itude)?)?|lng)\s*[:=]?\s*(-?\d+(?:\.\d+)?)/i);
+  if(m && pair(m[1], m[2])) return pair(m[1], m[2]);
+  // Grad/Minuten/Sekunden: 52°31'06.7"N 13°24'18.0"E
+  const dms = (d,mi,se,h)=>{
+    const v = (+d) + (+mi)/60 + (+se)/3600;
+    return /[SW]/i.test(h) ? -v : v;
+  };
+  m = s.match(/(\d{1,3})\s*°\s*(\d{1,2})\s*['′]\s*([\d.]+)\s*["″]?\s*([NS])[^0-9-]*(\d{1,3})\s*°\s*(\d{1,2})\s*['′]\s*([\d.]+)\s*["″]?\s*([EW])/i);
+  if(m){
+    const p = ok(dms(m[1],m[2],m[3],m[4]), dms(m[5],m[6],m[7],m[8]));
+    if(p) return p;
+  }
+  // Dezimal mit Himmelsrichtung: 52.535N 13.553E oder N52.535 E13.553
+  m = s.match(/([NS])\s*(-?\d+(?:\.\d+)?)\s*[,;\s]+\s*([EW])\s*(-?\d+(?:\.\d+)?)/i);
+  if(m){
+    const p = ok((m[1].toUpperCase()==="S"?-1:1)*Math.abs(+m[2]),
+                 (m[3].toUpperCase()==="W"?-1:1)*Math.abs(+m[4]));
+    if(p) return p;
+  }
+  m = s.match(/(-?\d+(?:\.\d+)?)\s*([NS])\s*[,;\s]+\s*(-?\d+(?:\.\d+)?)\s*([EW])/i);
+  if(m){
+    const p = ok((m[2].toUpperCase()==="S"?-1:1)*Math.abs(+m[1]),
+                 (m[4].toUpperCase()==="W"?-1:1)*Math.abs(+m[3]));
+    if(p) return p;
+  }
+  // Einfaches Paar (gesamte Eingabe), inkl. Dezimalkomma-Schreibweise
+  m = s.match(/^\(?\s*(-?\d{1,3}(?:[.,]\d+)?)\s*[,;]\s*(-?\d{1,3}(?:[.,]\d+)?)\s*\)?$/);
+  if(m && pair(m[1].replace(",","."), m[2].replace(",",".")))
+    return pair(m[1].replace(",","."), m[2].replace(",","."));
+  m = s.match(/^\(?\s*(-?\d{1,3}(?:[.,]\d+)?)\s+(-?\d{1,3}(?:[.,]\d+)?)\s*\)?$/);
+  if(m && pair(m[1].replace(",","."), m[2].replace(",",".")))
+    return pair(m[1].replace(",","."), m[2].replace(",","."));
+  return null;
+}
+/* Browserunabhängige Zeitanzeige: interner Wert immer "HH:MM" (24h),
+   Darstellung im per Toggle gewählten 24h-/12h-Format. */
+let time12 = false;                                   // false=24h, true=12h
+function fmtClock(v){
+  if(!time12) return v;
+  const H=+v.slice(0,2), M=v.slice(3,5);
+  const h12=String((H%12)||12).padStart(2,"0");
+  return h12+":"+M+" "+(H<12?"AM":"PM");
+}
+// select-Optionen in 15-Minuten-Schritten; gespeicherter Wert bleibt 24h
+function timeOptions(sel){
+  const onGrid = sel && /^[0-2]\d:[0-5]\d$/.test(sel) && (+sel.slice(3,5))%15===0;
+  let opts = `<option value=""${sel?"":" selected"}>${escHtml(t("noTime"))}</option>`;
+  if(sel && !onGrid) opts += `<option value="${escHtml(sel)}" selected>${fmtClock(sel)}</option>`;
+  for(let m=0; m<24*60; m+=15){
+    const v = String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+    opts += `<option value="${v}"${v===sel?" selected":""}>${fmtClock(v)}</option>`;
+  }
+  return opts;
+}
+function buildFmtSwitch(){
+  $("fmtSwitch").innerHTML = [["24h",false],["12h",true]].map(([l,v])=>
+    `<button type="button" data-f12="${v}" class="${time12===v?"active":""}">${l}</button>`).join("");
+  $("fmtSwitch").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
+    time12 = b.dataset.f12==="true";
+    lsSet("tfmt", time12);
+    applyI18nStatic(); renderFields(); saveState();   // nur UI – kein YAML-API-Call nötig
+  }));
+}
+// bewusst KEINE automatische (Debounce-)Generierung bei Eingaben:
+// YAML & Vorschau entstehen ausschließlich per Klick auf den Button.
+
+/* ============================================================
+   3. UI-Aufbau: Sprachumschalter, Feld-Karten, statische Texte
+   ============================================================ */
+function buildLangSwitch(){
+  $("langSwitch").innerHTML = ["de","en","nl","fr","es","it"].map(l =>
+    `<button type="button" data-lang="${l}" class="${l===lang?"active":""}">${l.toUpperCase()}</button>`).join("");
+  $("langSwitch").querySelectorAll("button").forEach(b =>
+    b.addEventListener("click", ()=>{ setLang(b.dataset.lang); }));
+}
+function applyI18nStatic(){
+  document.documentElement.lang = lang;
+  $("tagline").textContent = t("tagline");
+  $("locPaste").placeholder = t("locPastePh");
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+  $("attribution").innerHTML = t("attribution");
+  $("howtoGuides").innerHTML = [
+    ["guideOsTitle","guideOsBody"],
+    ["guideDockerTitle","guideDockerBody"],
+    ["guideBareTitle","guideBareBody"]
+  ].map(([titleKey, bodyKey]) =>
+    `<details class="guide"><summary>${escHtml(t(titleKey))}</summary>`+
+    `<div class="guide-body">${t(bodyKey)}</div></details>`).join("");
+  buildLangSwitch();
+  buildFmtSwitch();
+}
+// Himmelsrichtungs-Kurzlabel für die eingeklappte Zusammenfassung
+function azLabel(az){
+  const a = Math.round(az)||0;
+  if(a===0) return t("quickSouth");
+  if(a===-90) return t("quickEast");
+  if(a===90) return t("quickWest");
+  if(a===180||a===-180) return t("quickNorth");
+  return "";
+}
+// Kompakte Zusammenfassung im Header, z.B. "#1 Süd Balkon — 1000 Wp • 6° • 0° (Süd)"
+function fieldSummary(f, idx){
+  const dir = azLabel(f.azimuth);
+  const clip = f.inverterW ? " • ⚡"+f.inverterW+"W" : "";
+  return `#${idx+1}${f.name ? " "+escHtml(f.name) : ""} — ${f.wp||0} Wp • ${f.tilt||0}° • ${f.azimuth||0}°${dir?" ("+escHtml(dir)+")":""}${clip}`;
+}
+function fieldCard(f, idx){
+  const q = (v,label,k)=>`<button type="button" class="qval" data-v="${v}" data-k="${k}">${label}</button>`;
+  const qa = (v,label)=>`<button type="button" class="qaz" data-v="${v}">${label} ${v}°</button>`;
+  const collapsed = !!f.collapsed;
+  return `<div class="field-card${collapsed?" collapsed":""}" data-idx="${idx}">
+    <div class="field-head" data-toggle="${idx}">
+      <span class="head-main"><strong><span class="caret">${collapsed?"▶":"▼"}</span> ${escHtml(t("secFields"))}</strong>
+        <span class="summary">${fieldSummary(f, idx)}</span></span>
+      <button type="button" class="rm" data-rm="${idx}">✕ ${lang==="de"?"Entfernen":lang==="fr"?"Supprimer":lang==="es"?"Eliminar":lang==="it"?"Rimuovi":lang==="nl"?"Verwijder":"Remove"}</button></div>
+    <div class="grid field-grid">
+      <div><label>${escHtml(t("fieldName"))}</label>
+        <input data-k="name" value="${escHtml(f.name)}"></div>
+      <div><label>${escHtml(t("power"))}</label>
+        <input data-k="wp" type="number" min="1" value="${f.wp}"></div>
+      <div class="g-full"><label>${escHtml(t("fieldYieldName"))}</label>
+        <input data-k="yieldName" value="${escHtml(f.yieldName)}"></div>
+      <div><label>${escHtml(t("tilt"))}</label>
+        <input data-k="tilt" type="number" min="0" max="90" value="${f.tilt}">
+        <div class="quick">${q(0,t("qTiltFlat"),"tilt")}${q(15,t("qTiltFlatRoof"),"tilt")}${q(35,t("qTiltRoof"),"tilt")}${q(90,t("qTiltWall"),"tilt")}</div>
+        <p class="hint">${escHtml(t("tiltHint"))}</p></div>
+      <div><label>${escHtml(t("azimuth"))}</label>
+        <input data-k="azimuth" type="number" min="-180" max="180" value="${f.azimuth}">
+        <div class="quick">${qa(-90,t("quickEast"))}${qa(0,t("quickSouth"))}${qa(90,t("quickWest"))}${qa(180,t("quickNorth"))}</div>
+        <p class="hint">${escHtml(t("azHint"))}</p></div>
+      <div class="g-full"><label>${escHtml(t("inverterLimit"))}</label>
+        <input data-k="inverterW" type="number" min="1" value="${f.inverterW===null?"":f.inverterW}" placeholder="∞">
+        <p class="hint">${escHtml(t("inverterHint"))}</p></div>
+    </div>
+    <div class="shade">
+      <div><label>🌑 ${escHtml(t("shadeBefore"))}</label>
+        <select data-k="shadeBefore">${timeOptions(f.shadeBefore)}</select></div>
+      <div><label>🌒 ${escHtml(t("shadeAfter"))}</label>
+        <select data-k="shadeAfter">${timeOptions(f.shadeAfter)}</select></div>
+      <div><label>${escHtml(t("shadeFactor"))}</label>
+        <input data-k="shadeFactor" type="number" min="0" max="100" value="${f.shadeFactor}"></div>
+    </div>
+    <p class="hint body-hint">${escHtml(t("shadeHint"))}</p>
+  </div>`;
+}
+function renderFields(){
+  $("fields").innerHTML = fields.map(fieldCard).join("");
+  // Event-Delegation: Eingaben schreiben zurück in den State
+  $("fields").querySelectorAll("input, select").forEach(inp => inp.addEventListener("input", e => {
+    const card = e.target.closest(".field-card");
+    const idx = +card.dataset.idx;
+    const k = e.target.dataset.k;
+    const v = e.target.value;
+    fields[idx][k] = (k==="name"||k==="yieldName"||k==="shadeBefore"||k==="shadeAfter")
+      ? v : (v==="" && k==="inverterW" ? null : +v);
+    // Header-Zusammenfassung live nachziehen (nur UI-Text, keine
+    // YAML-/Vorschau-Neuberechnung -> die passiert nur per Button)
+    card.querySelector(".summary").innerHTML = fieldSummary(fields[idx], idx);
+    saveState();
+  }));
+  // Quick-Select: Azimut (Himmelsrichtungen) + Neigung (Preset-Buttons)
+  $("fields").querySelectorAll(".qaz, .qval").forEach(b => b.addEventListener("click", e => {
+    const card = e.target.closest(".field-card");
+    const k = e.target.dataset.k || "azimuth";
+    const inp = card.querySelector(`[data-k="${k}"]`);
+    inp.value = e.target.dataset.v;
+    inp.dispatchEvent(new Event("input"));
+  }));
+  // Header-Klick klappt die Karte ein/aus; Buttons im Header (Entfernen)
+  // bzw. Klicks auf Eingaben lösen KEIN Toggle aus (stopPropagation).
+  $("fields").querySelectorAll(".field-head").forEach(h => h.addEventListener("click", e => {
+    if(e.target.closest("[data-rm]")) { e.stopPropagation(); return; }
+    const idx = +h.dataset.toggle;
+    fields[idx].collapsed = !fields[idx].collapsed;
+    const card = h.closest(".field-card");
+    card.classList.toggle("collapsed", fields[idx].collapsed);
+    card.querySelector(".caret").textContent = fields[idx].collapsed ? "▶" : "▼";
+    saveState();
+  }));
+  $("fields").querySelectorAll("[data-rm]").forEach(b => b.addEventListener("click", e => {
+    e.stopPropagation(); // nie gleichzeitig ein-/ausklappen
+    fields.splice(+e.target.dataset.rm, 1);
+    if(!fields.length) addField();
+    renderFields(); saveState();
+  }));
+}
+function addField(){
+  fields.push({ name:"", yieldName:"", wp:1000, tilt:30, azimuth:0,
+    inverterW:null, shadeBefore:"", shadeAfter:"", shadeFactor:15 });
+}
+
+/* ============================================================
+   4. Sprachwechsel (setzt auch die Beispiel-Feldnamen, solange
+      das Feld noch nicht umbenannt wurde) und Spracherkennung
+   ============================================================ */
+const SAMPLE_NAMES = {
+  de:["Süd Balkon","Balkon"], en:["South Balcony","Balcony"], nl:["Zuid balkon","Balkon"],
+  fr:["Balcon sud","Sud"], es:["Balcón sur","Sur"], it:["Balcone sud","Sud"]
+};
+function setLang(l){
+  if(!I18N[l]) return;
+  // Beispiel-Feldnamen nur überschreiben, wenn sie noch dem vorherigen Sample entsprechen
+  const old = SAMPLE_NAMES[lang]; const nw = SAMPLE_NAMES[l];
+  fields.forEach(f => { if(f.name===old[0] && f.yieldName===old[1]){ f.name=nw[0]; f.yieldName=nw[1]; } });
+  lang = l; localStorage.setItem("if_lang", l);
+  applyI18nStatic(); renderFields(); saveState();
+  // Bei Spracheingabe nie ein zweiter API-Call: nur YAML + Beschriftungen
+  if(lastYaml || $("yamlOut").textContent){
+    buildYamlOnly();
+    if(previewState) renderPreview();
+  }
+}
+function detectLang(){
+  const saved = localStorage.getItem("if_lang");
+  if(saved && I18N[saved]) return saved;
+  const nav = (navigator.language||"en").slice(0,2).toLowerCase();
+  return I18N[nav] ? nav : "en";
+}
+
+/* ============================================================
+   5. YAML-Generator
+   Architektur des Pakets:
+   - Open-Meteo lehnt kommagetrennte Listen für tilt/azimuth ab
+     ("Expected Float"), deshalb: ein resource-Block pro EINDEUTIGER
+     (tilt, azimuth)-Kombination mit einzelnen Floats; Felder mit
+     gleicher Geometrie teilen sich denselben Request.
+   - Jeder Response ist ein normales JSON-Objekt -> die hourly-Daten
+     landen überall identisch via json_attributes: ["hourly"] in den
+     Attributen des zugehörigen Raw-Sensors (kein
+     json_attributes_path); die Jinja2-Sensoren lesen pro Feld
+     state_attr(f.ent, 'hourly').
+   ============================================================ */
+function collectConfig(){
+  const lat = parseFloat($("lat").value), lon = parseFloat($("lon").value);
+  const loss = parseFloat($("loss").value); 
+  const interval = parseInt($("interval").value,10);
+  if(isNaN(lat)||isNaN(lon)||lat<-90||lat>90||lon<-180||lon>180) return {err:t("errCoords")};
+  if(!fields.length) return {err:t("errFields")};
+  const names = new Set();
+  for(const f of fields){
+    if(!(f.wp>0)) return {err:t("errPower")};
+    const s = slug(f.yieldName || f.name);
+    if(!s || names.has(s)) return {err:t("errName")};
+    names.add(s);
+  }
+  return {
+    lat, lon,
+    loss: isNaN(loss)?10:Math.min(50,Math.max(0,loss)),
+    interval: isNaN(interval)?30:Math.max(5,interval),
+    fields: fields.map(f => ({
+      name: f.name || "Field", yieldName: f.yieldName || f.name || "Field",
+      wp: f.wp, tilt: Math.min(90,Math.max(0,+f.tilt||0)),
+      az: Math.min(180,Math.max(-180,+f.azimuth||0)),
+      lim: (f.inverterW===null||f.inverterW===""||!(f.inverterW>0)) ? 0 : +f.inverterW,
+      sb: f.shadeBefore ? fmtMin(f.shadeBefore) : -1,   // -1 = kein Schattenfenster
+      sa: f.shadeAfter  ? fmtMin(f.shadeAfter)  : -1,
+      sl: Math.min(100,Math.max(0, +f.shadeFactor||0))/100
+    }))
+  };
+}
+
+function num(n){ return String(Math.round(n*10000)/10000); } // saubere JS-Zahl -> String
+
+/* Open-Meteo akzeptiert für tilt/azimuth KEINE kommagetrennten
+   Listen ("Expected Float at 'tilt'"). Deshalb wird nach eindeutigen
+   (tilt, azimuth)-Paaren gruppiert: jedes Paar bekommt eine eigene
+   URL mit einzelnen Floats. Felder mit gleicher Neigung/Ausrichtung
+   teilen sich denselben Request. Rückgabe: { list:[{tilt,az,url}],
+   idx:[pairIndex je Modulfeld] } – identisch für YAML & Vorschau. */
+function apiPairs(c){
+  const map = new Map(); const list = []; const idx = [];
+  for(const f of c.fields){
+    const key = num(f.tilt)+"|"+num(f.az);
+    if(!map.has(key)){
+      const url = "https://api.open-meteo.com/v1/forecast?latitude="+num(c.lat)+
+        "&longitude="+num(c.lon)+
+        "&hourly=global_tilted_irradiance&tilt="+num(f.tilt)+"&azimuth="+num(f.az)+
+        "&forecast_days=3&timezone=auto";
+      map.set(key, list.length);
+      list.push({tilt:f.tilt, az:f.az, url});
+    }
+    idx.push(map.get(key));
+  }
+  return {list, idx};
+}
+
+function buildYaml(c){
+  const N = c.fields.length;
+  const pairs = apiPairs(c);
+  // Raw-Sensor je eindeutiger (tilt,azimuth)-Kombination. Jeder Call
+  // liefert ein normales JSON-Objekt -> json_attributes: ["hourly"]
+  // funktioniert überall identisch, KEIN json_attributes_path nötig.
+  // Entity-IDs immer mit Nummer (raw_1, raw_2, …). Keine ungültigen
+  // Optionen wie entity_category: das rest-Schema akzeptiert sie nicht
+  // und die Plattform würde sonst ohne Fehlermeldung nicht laden.
+  const rawIds = pairs.list.map((p,i)=> `irradiance_forge_raw_${i+1}`);
+  const rawSensors = pairs.list.map((p,i)=> `  - resource: ${yq(p.url)}
+    scan_interval: ${c.interval * 60}
+    sensor:
+      - name: ${yq("Irradiance Forge Raw "+(i+1))}
+        unique_id: "${rawIds[i]}"
+        value_template: "{{ 'OK' if value_json is defined and value_json.hourly is defined else 'unavailable' }}"
+        json_attributes: ["hourly"]`).join("\n");
+  const rawTriggerIds = rawIds.map(id => `          - sensor.${id}`).join("\n");
+  // Feld -> Ro-Sensor seiner (tilt,az)-Kombination
+  const fieldRaw = c.fields.map((f,i)=> rawIds[pairs.idx[i]]);
+
+  // Jinja-Präambel: Feldliste als JSON (einzeilig, valides YAML & Jinja)
+  // JSON liefert null – Jinja2 kennt aber nur none (null wäre ein
+  // undefined-Variable-Fehler), daher ersetzen.
+  const fieldList = JSON.stringify(c.fields.map((f,i)=>({
+    ent:"sensor."+fieldRaw[i],
+    wp:f.wp, eff:Math.round((1-c.loss/100)*1e4)/1e4, sl:f.sl, sb:f.sb, sa:f.sa, lim:f.lim
+  }))).replace(/:null\b/g, ":none");
+
+  // Gemeinsamer Jinja-Rumpf: iteriert Felder + Stunden, wendet
+  // Verschattung (minutenbasiert) und – nur bei clip=true – das
+  // WR-Limit (Clipping) an.
+  //   clip=false -> Gruppe A: unbegrenzte Modul-Energie (DC-Speicher)
+  //   clip=true  -> Gruppe B: System-Energie inkl. WR-Abregelung
+  // rangeExpr = absolute Stunden-Indizes (heute 0-23, morgen 24-47,
+  // Tag 3 = 48-71, "now" = now().hour). mode: "sum" | "power".
+  // Datenzugriff: je Feld der Ro-Sensor seiner (tilt,az)-Kombination
+  // (f.ent), Attribut "hourly" – jeder Call liefert ein JSON-Objekt.
+  function jinja(rangeExpr, mode, clip){
+    return `
+        state: >-
+          {% set fl = ${fieldList} %}
+          {% set ns = namespace(s=0.0) %}
+          {% for f in fl %}
+            {% set d = state_attr(f.ent, 'hourly') %}
+            {% if d is mapping and d.get('global_tilted_irradiance') %}
+              {% set hrs = d.time %}
+              {% set gti = d.global_tilted_irradiance %}
+              {% for i in ${rangeExpr} %}
+                {% if i < hrs | length and i < gti | length %}
+                  {% set mins = (hrs[i][11:13] | int) * 60 + (hrs[i][14:16] | int) %}
+                  {% set shaded = (f.sb > -1 and mins < f.sb) or (f.sa > -1 and mins >= f.sa) %}
+                  {% set p = ((gti[i] if gti[i] is not none else 0) | float) / 1000 * f.wp * f.eff %}
+                  {% set p = p * (f.sl if shaded else 1) %}
+                  ${clip ? `{% set p = ([p, f.lim] | min) if f.lim > 0 else p %}
+                  ` : ""}{% set ns.s = ns.s + p %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+          {% endfor %}
+          {{ ${mode==="power" ? "(ns.s) | round(1)" : "(ns.s / 1000) | round(2)"} }}`;
+  }
+  function sensor(entity, dispName, kind, jinjaBody){
+    const dc = kind==="p" ? "power" : "energy";
+    return `      - default_entity_id: sensor.${entity}
+        name: ${yq(dispName)}
+        unique_id: "${entity}"
+        unit_of_measurement: "${kind==="p" ? "W" : "kWh"}"
+        device_class: ${dc}${kind==="today" ? `
+        state_class: total` : ""}
+        icon: mdi:solar-power-variant${jinjaBody}`;
+  }
+  const nm = I18N[lang].names, pfx = I18N[lang].unitPrefix + " ";
+  //Ranges: heute 0-23, verbleibend heute now-23, morgen 24-47, Tag 3 48-71
+  // Gruppe A: unbegrenzte Modul-Erträge (ohne WR-Abregelung) – immer
+  const groupA = [
+    sensor("irradiance_forge_yield_today",    pfx+nm.today,     "today",  jinja("range(0, 24)","sum",false)),
+    sensor("irradiance_forge_yield_remaining_today", pfx+nm.remaining, "energy", jinja("range(now().hour, 24)","sum",false)),
+    sensor("irradiance_forge_yield_tomorrow", pfx+nm.tomorrow,  "energy", jinja("range(24, 48)","sum",false)),
+    sensor("irradiance_forge_yield_day_3",    pfx+nm.day3,      "energy", jinja("range(48, 72)","sum",false)),
+    sensor("irradiance_forge_power_now",      pfx+nm.power,     "p",      jinja("[now().hour]","power",false)),
+  ];
+  // Gruppe B: System-Erträge inkl. WR-Clipping – nur wenn >=1 Limit gesetzt
+  const hasClip = c.fields.some(f=>f.lim>0);
+  const groupB = hasClip ? [
+    sensor("irradiance_forge_system_yield_today",    pfx+nm.sys.today,     "today",  jinja("range(0, 24)","sum",true)),
+    sensor("irradiance_forge_system_yield_remaining_today", pfx+nm.sys.remaining, "energy", jinja("range(now().hour, 24)","sum",true)),
+    sensor("irradiance_forge_system_yield_tomorrow", pfx+nm.sys.tomorrow,  "energy", jinja("range(24, 48)","sum",true)),
+    sensor("irradiance_forge_system_yield_day_3",    pfx+nm.sys.day3,      "energy", jinja("range(48, 72)","sum",true)),
+    sensor("irradiance_forge_system_power_now",      pfx+nm.sys.power,     "p",      jinja("[now().hour]","power",true)),
+  ] : [];
+  const sensors = groupA.concat(groupB).join("\n\n");
+
+  return `# =====================================================================
+# IrradianceForge – Home Assistant Package
+# Generated by IrradianceForge v${APP_VERSION}
+# ${t("yamlTitle")}
+#
+# Weather / irradiance data: https://open-meteo.com (CC BY 4.0 attribution
+# required): Solar generation estimates calculated by IrradianceForge
+# using weather data by Open-Meteo.com (CC BY 4.0).
+#
+# Disclaimer: All values are non-binding estimates based on weather
+# models. No guarantee and no liability for economic or technical
+# decisions.
+#
+# Generated on ${new Date().toISOString().slice(0,10)} • ${N} PV field(s) • loss ${c.loss} %
+# =====================================================================
+
+# --- Open-Meteo API calls (one per unique tilt/azimuth pair) ------------------
+# Open-Meteo rejects comma-separated lists for tilt/azimuth ("Expected
+# Float"), so every unique (tilt, azimuth) combination gets its own
+# resource block with single float values; fields sharing the same
+# geometry share one request. Every response is a plain JSON object,
+# hence plain json_attributes: ["hourly"] without json_attributes_path.
+rest:
+${rawSensors}
+
+# --- Calculated forecast sensors (Jinja2) -------------------------------------
+template:
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/15"
+      - trigger: homeassistant
+        event: start
+      - trigger: state
+        entity_id:
+${rawTriggerIds}
+    sensor:
+
+${sensors}
+`;
+}
+
+/* ============================================================
+   5b. Live-Vorschau (Browser-Forecast)
+   - Gleiche Formel wie das generierte YAML: GTI/1000*Wp*eff,
+     Schatten nach Stunde:Minute aus dem Zeitstempel, optionales
+     Clipping.
+   - In-Memory-Cache (Map) nach API-URL, Abort-Controller-Timeout.
+   - Fallback: integriertes Sommertag-Solarprofil mit Sonnenbahn
+     für Breite/Neigung/Azimut.
+   ============================================================ */
+let previewState = null;                  // {data:[{time,gti}], source, c}
+let previewDay = 0;                       // 0 = heute, 1 = morgen
+let previewLimited = false;               // Fair-Use-Limit heute erreicht?
+const LS_PREFIX = "ifx_";                 // localStorage-Präfix
+const LIVE_LIMIT_PER_DAY = 15;            // Fair-Use: max. echte API-Calls/Tag
+const CACHE_TTL_MS = 60*60*1000;          // 60 Minuten
+
+function lsGet(k, dflt){ try{ const v=localStorage.getItem(LS_PREFIX+k); return v==null?dflt:JSON.parse(v); }catch(e){ return dflt; } }
+function lsSet(k, v){ try{ localStorage.setItem(LS_PREFIX+k, JSON.stringify(v)); }catch(e){} }
+function lsDel(k){ try{ localStorage.removeItem(LS_PREFIX+k); }catch(e){} }
+function todayKey(){ const d=new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; }
+function liveCallsToday(){ return lsGet("calls_"+todayKey(), 0); }
+function countLiveCall(){ lsSet("calls_"+todayKey(), liveCallsToday()+1); }
+
+// Cache pro (tilt,azimuth)-Paar: nur Standort + Geometrie. Wp,
+// Verluste, WR-Limit und Schatten fließen NICHT ein – diese ändern
+// allein die Berechnung, nicht die Strahlungsdaten.
+function pairCacheKey(c, p){ return "geo_"+num(c.lat)+"_"+num(c.lon)+"_"+num(p.tilt)+"x"+num(p.az); }
+// Einheitliche Datenstruktur für alle Pfade (Live, Cache, Demo):
+// genau {time:[], gti:[]} – alles andere (z. B. Altbestände im alten
+// Array-Format aus der Komma-Request-Ära, die denselben Key trugen)
+// gilt als Treffer- ungültig und wird verworfen.
+function normSeries(d){
+  return (d && Array.isArray(d.time) && Array.isArray(d.gti)) ? d : null;
+}
+function readPairCache(c, p){
+  const e = lsGet("api_"+pairCacheKey(c,p), null);
+  if(!e || !e.at || Date.now()-e.at > CACHE_TTL_MS){ if(e) lsDel("api_"+pairCacheKey(c,p)); return null; }
+  const d = normSeries(e.data); // kein {time,gti}-Objekt -> alte Struktur
+  if(!d){ lsDel("api_"+pairCacheKey(c,p)); return null; }
+  return d;
+}
+function writePairCache(c, p, d){ lsSet("api_"+pairCacheKey(c,p), {at:Date.now(), data:d}); }
+
+// Holt EINEN (tilt,azimuth)-Call; Antwort ist immer ein JSON-Objekt.
+function fetchLive(url){
+  return new Promise((resolve, reject)=>{
+    if(typeof fetch !== "function"){ reject(new Error("no fetch")); return; }
+    const ctl = (typeof AbortController==="function") ? new AbortController() : null;
+    const timer = setTimeout(()=>{ if(ctl) ctl.abort(); reject(new Error("timeout")); }, 8000);
+    fetch(url, ctl?{signal:ctl.signal}:undefined).then(r=>{
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      return r.json();
+    }).then(j=>{
+      clearTimeout(timer);
+      const hr = (j && j.hourly) ? j.hourly : null;
+      if(!hr || !Array.isArray(hr.time) || !Array.isArray(hr.global_tilted_irradiance))
+        throw new Error("unexpected Open-Meteo hourly structure in response");
+      resolve({time: hr.time, gti: hr.global_tilted_irradiance});
+    }).catch(e=>{ clearTimeout(timer); reject(e); });
+  });
+}
+
+// Integriertes Sommertag-Profil: einfache Sonnengeometrie
+// (Deklination ~23.4°, Höhen-/Azimutwinkel), geneigte Fläche + Diffus.
+// Bewölkungs-Koeffizienten für den Demo-"Morgen"-Tag (Index = Stunde):
+// sonniger Vormittag, Wolkenfeld um die Mittagszeit mit Einbrüchen auf
+// ~35–50 %, am Nachmittag Aufheiterungen. Feste Werte = reproduzierbar.
+const CLOUDY_FACTORS = [1,1,1,1,1,1, .98,.96,.94,.92,.80,.42,.35,.48,.70,.86,.95,.88,.58,.52,.82,.95,1,1];
+
+function demoProfile(c, dayOffset){
+  const decl = 23.44*Math.PI/180, latR = c.lat*Math.PI/180;
+  const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()+dayOffset);
+  const cloudy = dayOffset===1;                        // nur "Morgen" = heiter bis wolkig
+  const time=[], out=[];
+  for(const f of c.fields){
+    const gti=[];
+    const beta=f.tilt*Math.PI/180, surfAz=(f.az+180)*Math.PI/180; // von Nord aus
+    for(let h=0; h<24; h++){
+      const w=(h+0.5-12)*15*Math.PI/180;               // Stundenwinkel
+      const sinAlt=Math.sin(latR)*Math.sin(decl)+Math.cos(latR)*Math.cos(decl)*Math.cos(w);
+      const alt=Math.asin(Math.max(-1,Math.min(1,sinAlt)));
+      let azN=Math.PI; // Süden
+      if(sinAlt<0.999){
+        // Sonnenazimut von NORD aus gemessen (acos liefert [0..180] =
+        // vormittags östlich von Nord); nachmittags auf West spiegeln.
+        const cosAzN=(Math.sin(decl)-Math.sin(alt)*Math.sin(latR))/(Math.cos(alt)*Math.cos(latR)||1e-9);
+        azN=Math.acos(Math.max(-1,Math.min(1,cosAzN)));
+        if(w>0) azN=2*Math.PI-azN;                     // nachmittags = West
+      }
+      const cosInc=Math.sin(alt)*Math.cos(beta)+Math.cos(alt)*Math.sin(beta)*Math.cos(azN-surfAz);
+      // Wolken dämpfen die Direktstrahlung stark, der Diffusanteil steigt leicht an
+      const cf = cloudy ? CLOUDY_FACTORS[h] : 1;
+      // DNI-Spitze ~1150 W/m2: an einem wolkenlosen Sommertag wird das
+      // 800W-Limit des Beispiel-Feldes zur Mittagszeit leicht überschritten
+      // (Clipping sichtbar), im bewölkten Morgen bleibt es darunter.
+      const dni=1150*Math.max(0,sinAlt)**1.3*cf, dhi=70*Math.max(0,sinAlt)*(0.9+0.45*(1-cf));
+      gti.push(Math.max(0, dni*Math.max(0,cosInc) + dhi*(1+Math.cos(beta))/2));
+      time.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}T${String(h).padStart(2,"0")}:00`);
+    }
+    out.push({time, gti});
+  }
+  return out;
+}
+
+// Exakt die HA-Formel, stundenweise pro Feld:
+//   p = GTI/1000 * Wp * eff ; Schattenfaktor ; min(Limit)
+function hourPowers(c, prof, dayBase){
+  // prof: ein {time, gti}-Objekt je Modulfeld (Live-/Cache-/Demo-Pfad
+  // liefern dank normSeries() überall dieselbe Struktur). Rückgabe:
+  // [{mod:[24], sys:[24], shaded:[bool], clipped:[bool]} je Feld]
+  const per=[];
+  const list = prof || [];
+  for(let fi=0; fi<c.fields.length; fi++){
+    const f=c.fields[fi];
+    const pr=normSeries(list[fi]);            // defensiv: fehlerhafte Einträge -> null
+    const rec={mod:new Array(24).fill(0), sys:new Array(24).fill(0), shaded:new Array(24).fill(false), clipped:new Array(24).fill(false)};
+    if(!pr) { per.push(rec); continue; }
+    for(let h=0; h<24; h++){
+      const i=dayBase+h;
+      if(i>=(pr.gti||[]).length || i>=(pr.time||[]).length) break;
+      const ts=String(pr.time[i]||"");
+      const mins=parseInt(ts.slice(11,13),10)*60+parseInt(ts.slice(14,16),10);
+      let p=(pr.gti[i]==null?0:+pr.gti[i])/1000*f.wp*(1-c.loss/100);
+      const shaded=(f.sb>-1&&mins<f.sb)||(f.sa>-1&&mins>=f.sa);
+      if(shaded){ p*=f.sl; rec.shaded[h]=true; }
+      let s=p;
+      if(f.lim>0 && s>f.lim){ s=f.lim; rec.clipped[h]=true; }
+      rec.mod[h]=p; rec.sys[h]=s;
+    }
+    per.push(rec);
+  }
+  return per;
+}
+
+function showDemo(c){ previewState={data:demoProfile(c,previewDay), source:"demo", c, dayBase:()=>0}; renderPreview(); }
+function setLive(c, idx, pairData){
+  // Strahlung den Felder ihrer (tilt,az)-Kombination zuordnen
+  previewState={ data: c.fields.map((f,i)=>pairData[idx[i]]), source:"live", c, dayBase:d=>d*24 };
+}
+
+// Button-Klick: alle eindeutigen (tilt,azimuth)-URLs parallel abrufen
+// (Promise.all), pro Paar mit localStorage-Cache. Bei Tageslimit bleibt
+// alles bei Cache bzw. Demo.
+function runPreview(){
+  const c = collectConfig();
+  if(c.err){ $("previewCard").hidden = true; return; }
+  $("previewCard").hidden = false;
+  const pairs = apiPairs(c);
+  const cached = pairs.list.map(p=>readPairCache(c,p));
+  if(cached.every(d=>d!==null)){ setLive(c, pairs.idx, cached); renderPreview(); return; }
+  if(liveCallsToday() >= LIVE_LIMIT_PER_DAY){ previewLimited = true; showDemo(c); return; }
+  previewLimited = false;
+  Promise.all(pairs.list.map((p,i)=> cached[i]!==null ? Promise.resolve(cached[i]) :
+      (countLiveCall(), fetchLive(p.url).then(d=>{ writePairCache(c,p,d); return d; }))
+    )).then(pairData=>{
+      setLive(c, pairs.idx, pairData);
+    }).catch(err=>{
+      // Sichtbar machen, ob Netzwerkfehler oder Parser-Problem vorliegt
+      console.warn("Open-Meteo fallback:", err);
+      if(liveCallsToday() >= LIVE_LIMIT_PER_DAY) previewLimited = true;
+      showDemo(c);
+    }).finally(renderPreview);
+}
+// Tags-Umschalter: nutzt ausschließlich die bereits geladenen Daten
+// bzw. das bereits generierte Demo-Profil – kein Netzwerkzugriff.
+function switchPreviewDay(d){
+  if(!previewState) return;
+  previewDay=d;
+  if(previewState.source==="demo"){
+    previewState.data = demoProfile(previewState.c, d);
+  }
+  renderPreview();
+}
+// Vorschau rendern: Badge, Tages-Tabs, KPIs, SVG-Balkendiagramm, Feldtabelle
+function renderPreview(){
+  if(!previewState) return;
+  const c = previewState.c;
+  const hasClip = c.fields.some(f=>f.lim>0);
+  const badgeKey = previewState.source==="live" ? "badgeLive"
+    : (previewState.source==="demo" && previewDay===1 ? "badgeDemoCloudy" : "badgeDemo");
+  $("previewBadge").className = "badge "+(previewState.source==="live"?"live":"demo");
+  $("previewBadge").textContent = (previewState.source==="live"?"🌐 ":"🔆 ")+t(badgeKey);
+  // Freundlicher Hinweis, wenn das Fair-Use-Tageslimit greift
+  const lim = $("dayLimitNote");
+  if(previewLimited && previewState.source==="demo"){
+    lim.textContent = "⏳ "+t("dayLimitHint"); lim.hidden = false;
+  } else lim.hidden = true;
+  $("dayTabs").innerHTML = [0,1].map(d=>
+    `<button type="button" class="daytab${d===previewDay?" active":""}" data-day="${d}">${escHtml(t(d===0?"dayToday":"dayTomorrow"))}</button>`).join("");
+  $("dayTabs").querySelectorAll(".daytab").forEach(b=>b.addEventListener("click",()=>switchPreviewDay(+b.dataset.day)));
+  $("previewAttribution").innerHTML = '☀ '+t("attribution");
+
+  const per = hourPowers(c, previewState.data, previewState.dayBase(previewDay));
+  const totMod = per.map(r=>r.mod.reduce((a,b)=>a+b,0)/1000);
+  const totSys = per.map(r=>r.sys.reduce((a,b)=>a+b,0)/1000);
+  const sumMod = totMod.reduce((a,b)=>a+b,0), sumSys = totSys.reduce((a,b)=>a+b,0);
+  // Stunden-Gesamt (Systemlinie = reale Abgabe; Modul als Hintereinander-Stapel)
+  const hourMod=new Array(24).fill(0), hourSys=new Array(24).fill(0);
+  const hourShaded=new Array(24).fill(false), hourClipped=new Array(24).fill(false);
+  per.forEach(r=>{ for(let h=0;h<24;h++){ hourMod[h]+=r.mod[h]; hourSys[h]+=r.sys[h];
+    if(r.shaded[h]) hourShaded[h]=true; if(r.clipped[h]) hourClipped[h]=true; }});
+  const peak = Math.max(...hourMod);
+
+  // --- KPI-Kacheln ---
+  const kpis=[["kpiModule",sumMod.toFixed(2),"kWh"]];
+  if(hasClip) kpis.push(["kpiSystem",sumSys.toFixed(2),"kWh"]);
+  kpis.push(["kpiPeak",Math.round(peak),"W"]);
+  $("kpiRow").innerHTML = kpis.map(([k,v,u])=>
+    `<div class="kpi"><div class="v">${v} <small>${u}</small></div><div class="k">${escHtml(t(k))}</div></div>`).join("");
+
+  // --- SVG-Balkendiagramm (24 h, gestapelt: System + Abregelungsverlust) ---
+  const W=720,H=170,L=34,Bm=18,T=8,R=6, bw=(W-L-R)/24;
+  const scale = peak>0 ? (H-Bm-T)/peak : 0;
+  let bars="", grid="";
+  const gy = v=>H-Bm-v*scale;
+  [0,.25,.5,.75,1].forEach(fr=>{
+    const y=gy(peak*fr);
+    grid+=`<line class="grid" x1="${L}" y1="${y.toFixed(1)}" x2="${W-R}" y2="${y.toFixed(1)}"/>`+
+      `<text class="ax" x="${L-4}" y="${(y+3).toFixed(1)}" text-anchor="end">${Math.round(peak*fr)}</text>`;
+  });
+  for(let h=0;h<24;h++){
+    const x=L+h*bw, wSys=hourSys[h]*scale, wLost=(hourMod[h]-hourSys[h])*scale;
+    const tips=[`${String(h).padStart(2,"0")}:00 – ${Math.round(hourMod[h])} W`];
+    if(hourShaded[h]) tips.push("🌑 "+t("tipShaded"));
+    if(hourClipped[h]) tips.push("⚡ "+t("tipClipped"));
+    const tip=escHtml(tips.join(" · "));
+    if(hourSys[h]>0) bars+=`<rect class="bar" x="${(x+1).toFixed(1)}" y="${gy(hourSys[h]).toFixed(1)}" width="${(bw-2).toFixed(1)}" height="${wSys.toFixed(1)}" rx="1.5" fill="var(--accent)" data-tip="${tip}"><title>${tip}</title></rect>`;
+    if(wLost>0.3) bars+=`<rect class="bar" x="${(x+1).toFixed(1)}" y="${gy(hourMod[h]).toFixed(1)}" width="${(bw-2).toFixed(1)}" height="${wLost.toFixed(1)}" rx="1.5" fill="#e6a700" opacity=".9" data-tip="${tip}"><title>${tip}</title></rect>`;
+    if(h%3===0) bars+=`<text class="ax" x="${(x+bw/2).toFixed(1)}" y="${H-4}" text-anchor="middle">${h}</text>`;
+  }
+  $("chartWrap").innerHTML = `<div class="chart-wrap"><svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img">`+
+    grid+bars+`</svg></div>`;
+
+  // --- Feldtabelle mit Anteilen ---
+  const maxK = Math.max(...totMod, 0.001);
+  $("fieldTable").innerHTML = `<tr><th>${escHtml(t("thField"))}</th><th class="num">${escHtml(t("thModule"))}</th>`+
+    (hasClip?`<th class="num">${escHtml(t("thSystem"))}</th>`:``)+`<th class="num">${escHtml(t("thShare"))}</th><th></th></tr>`+
+    c.fields.map((f,i)=>`<tr><td>${escHtml(f.name||("#"+(i+1)))}</td><td class="num">${totMod[i].toFixed(2)}</td>`+
+      (hasClip?`<td class="num">${totSys[i].toFixed(2)}</td>`:``)+
+      `<td class="num">${sumMod>0?Math.round(totMod[i]/sumMod*100):0} %</td>`+
+      `<td style="width:28%"><div class="bar" style="width:${Math.max(2,totMod[i]/maxK*100)}%"></div></td></tr>`).join("");
+}
+
+let lastYaml = "";
+function buildYamlOnly(){
+  const c = collectConfig();
+  if(c.err) return false;
+  lastYaml = buildYaml(c);
+  $("yamlOut").textContent = lastYaml;
+  return true;
+}
+function generate(){
+  if(!buildYamlOnly()){ toast("⚠️ "+(collectConfig().err||"")); return; }
+  $("yamlOut").closest(".output").scrollIntoView({behavior:"smooth", block:"nearest"});
+  runPreview(); // nur hier + im Cache-Fall ohne echten API-Call
+}
+$("genBtn").addEventListener("click", generate);
+$("addBtn").addEventListener("click", ()=>{ addField(); renderFields(); saveState(); });
+$("copyBtn").addEventListener("click", async ()=>{
+  if(!lastYaml) return;
+  try{ await navigator.clipboard.writeText(lastYaml); toast("✓ "+t("copied")); }
+  catch(e){ // Fallback ohne Clipboard API
+    const ta=document.createElement("textarea"); ta.value=lastYaml; document.body.appendChild(ta);
+    ta.select(); document.execCommand("copy"); ta.remove(); toast("✓ "+t("copied"));
+  }
+});
+$("dlBtn").addEventListener("click", ()=>{
+  if(!lastYaml) return;
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([lastYaml],{type:"text/yaml"}));
+  a.download="irradiance_forge.yaml"; a.click(); URL.revokeObjectURL(a.href);
+});
+$("resetBtn").addEventListener("click", resetAll);
+// Standort-Text (Google Maps, DMS, N/S/E/W …) einlesen – schreibt nur
+// lat/lon + Auto-Save, KEIN YAML-Generierung/API-Call.
+$("locPaste").addEventListener("input", ()=>{
+  const inp = $("locPaste"), st = $("locPasteStatus");
+  if(!inp.value.trim()){ st.hidden = true; st.className = "hint"; return; }
+  const p = parseLocationInput(inp.value);
+  if(!p){ st.hidden = true; return; }
+  $("lat").value = p.lat.toFixed(6);
+  $("lon").value = p.lon.toFixed(6);
+  saveState();
+  st.className = "hint ok";
+  st.textContent = "✓ " + t("locPasteOk")
+    .replace("{lat}", $("lat").value).replace("{lon}", $("lon").value);
+  st.hidden = false;
+});
+$("locPaste").addEventListener("change", ()=>{
+  const inp = $("locPaste"), st = $("locPasteStatus");
+  if(!inp.value.trim() || parseLocationInput(inp.value)) return;
+  st.className = "hint err";
+  st.textContent = "⚠️ " + t("locPasteFail");
+  st.hidden = false;
+});
+$("geoBtn").addEventListener("click", ()=>{
+  if(!navigator.geolocation){ toast("⚠️ "+t("geoFail")); return; }
+  navigator.geolocation.getCurrentPosition(
+    pos=>{ $("lat").value=pos.coords.latitude.toFixed(4);
+           $("lon").value=pos.coords.longitude.toFixed(4);
+           toast("✓ "+t("geoOk")); saveState(); },
+    ()=>{ toast("⚠️ "+t("geoFail")); },
+    {timeout:8000}
+  );
+});
+
+/* ============================================================
+   7. Initialisierung
+   Bewusst KEIN Auto-Fetch und KEINE Auswertung von URL-Query-
+   Parametern (Scrubber-/Scraper-Schutz): die Seite startet immer
+   mit Cache- oder Demo-Daten; live wird erst per Button-Klick.
+   ============================================================ */
+lang = detectLang();
+// Zeitformat-Standard: 24h (de/nl/fr/es/it-Konvention), 12h für EN;
+// ein gespeicherter Wert (eigener Key oder restaurierter State) gewinnt.
+time12 = lsGet("tfmt", null) ?? (lang==="en");
+// Zuvor gespeicherten Formularzustand wiederherstellen (Auto-Save)
+restoreState();
+// Beispiel-Feldnamen auf die erkannte Sprache setzen (falls noch nicht geändert)
+if(!stateRestored && fields.length===1 && fields[0].name===SAMPLE_NAMES.de[0]){
+  const s = SAMPLE_NAMES[lang]; fields[0].name=s[0]; fields[0].yieldName=s[1];
+}
+applyI18nStatic();
+applyVersion();
+renderFields();
+if(stateRestored) toast("💾 "+t("restored"));
+// Globale Eingaben speichern still (Auto-Save) – ohne YAML-Neuberechnung
+// und ohne API-Call; YAML & Vorschau entstehen erst per Button-Klick.
+["lat","lon","loss","interval"].forEach(id => $(id).addEventListener("input", saveState));
+</script>
+</body>
+</html>
