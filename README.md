@@ -8,7 +8,7 @@ A single-file web app (no build, no dependencies, runs on GitLab Pages, GitHub P
 
 Define any number of PV fields / inverter groups — each with its own tilt, azimuth, peak power, inverter clipping limit and shading windows — and IrradianceForge emits REST raw sensors (one per unique tilt/azimuth pair) plus Jinja2 template sensors.
 
-**Group A — module yield, always generated (no inverter clipping).** Ideal for **DC-coupled home storage** (Marstek B2500, Anker Solix, Zendure SolarFlow …), which charges from the unlimited module power:
+Every installation gets exactly these **5 Jinja2 template sensors**:
 
 | Sensor | Unit | Meaning |
 |---|---|---|
@@ -18,15 +18,7 @@ Define any number of PV fields / inverter groups — each with its own tilt, azi
 | `sensor.irradiance_forge_yield_day_3` | kWh | Forecast yield for the day after tomorrow |
 | `sensor.irradiance_forge_power_now` | W | Power estimate for the current hour |
 
-**Group B — system yield, generated as soon as at least one field has an inverter limit** (includes WR clipping — relevant for direct AC feed-in):
-
-| Sensor | Unit |
-|---|---|
-| `sensor.irradiance_forge_system_yield_today` | kWh |
-| `sensor.irradiance_forge_system_yield_remaining_today` | kWh |
-| `sensor.irradiance_forge_system_yield_tomorrow` | kWh |
-| `sensor.irradiance_forge_system_yield_day_3` | kWh |
-| `sensor.irradiance_forge_system_power_now` | W |
+Leave the inverter limit empty for uncapped module yield — ideal for **DC-coupled home storage** (Marstek B2500, Anker Solix, Zendure SolarFlow …), which charges from the unlimited module power. With adequately sized DC storage you should leave the inverter limit empty, because the storage capacity, not the inverter, is the bottleneck. If you set an inverter limit, the same 5 sensors are capped at the inverter limit for AC clipping.
 
 Entity IDs are always English; display names are localized. Built-in i18n for **DE · EN · NL · FR · ES · IT** with automatic browser-language detection and an instant language switcher.
 
@@ -51,7 +43,7 @@ Entity IDs are always English; display names are localized. Built-in i18n for **
    ```
 4. Save the file as `config/packages/irradiance_forge.yaml` (use the `.yaml` extension, not `.yml`). On Home Assistant OS, install `File editor` or `Studio Code Server` under **Settings → Apps → App Store**; `File editor` displays `/config` as `/homeassistant` – both are the same folder, so do not create a nested `/homeassistant/config/packages/` folder.
 5. Check the configuration under **Settings → Tools → YAML**, then restart Home Assistant under **Settings → System → Restart**. A full restart is required when adding `homeassistant: packages:` for the first time and whenever new `rest:` sensors are added – reloading YAML alone is not sufficient.
-6. Filter **Settings → Tools → States** for `irradiance_forge`: you get 5 template sensors (10 when at least one field has an inverter limit) plus 1 raw sensor `sensor.irradiance_forge_raw_<n>` per unique (tilt, azimuth) pair. Use the built-in **Filter entities** field instead of browser `Ctrl+F` (the States table is virtualized); the `c` quick-bar shortcut is an alternative.
+6. Filter **Settings → Tools → States** for `irradiance_forge`: you get 5 template sensors plus 1 raw sensor `sensor.irradiance_forge_raw_<n>` per unique (tilt, azimuth) pair. Use the built-in **Filter entities** field instead of browser `Ctrl+F` (the States table is virtualized); the `c` quick-bar shortcut is an alternative.
 
 ## Data source & attribution
 
@@ -69,10 +61,15 @@ Eine Single-File-Web-App (kein Build, keine Abhängigkeiten, läuft auf GitLab P
 
 **Version:** v0.1 (Vorabversion)
 
-Beliebig viele Modulfelder / Wechselrichter-Gruppen mit eigener Neigung, Azimut, Leistung, WR-Limit (Clipping) und Verschattungs-Zeitfenstern ergeben `rest`-Ro-Sensoren (einer pro eindeutiger Neigungs-/Azimut-Kombination) plus Jinja2-`template`-Sensoren. Es gibt zwei Sensor-Gruppen:
+Beliebig viele Modulfelder / Wechselrichter-Gruppen mit eigener Neigung, Azimut, Leistung, WR-Limit (Clipping) und Verschattungs-Zeitfenstern ergeben `rest`-Ro-Sensoren (einer pro eindeutiger Neigungs-/Azimut-Kombination) plus immer genau **5 Jinja2-`template`-Sensoren**:
 
-- **Gruppe A – Modul-Ertrag (ohne WR-Abregelung), immer generiert.** Ideal für **DC-gekoppelte Heimspeicher** (Marstek B2500, Anker Solix, Zendure SolarFlow …), die direkt mit der unbegrenzten Modulleistung laden: `sensor.irradiance_forge_yield_*` und `sensor.irradiance_forge_power_now`.
-- **Gruppe B – System-Ertrag (inkl. WR-Clipping),** sobald bei mindestens einem Feld ein WR-Limit eingetragen ist – relevant für AC-Direkteinspeisung: `sensor.irradiance_forge_system_yield_*` und `sensor.irradiance_forge_system_power_now`.
+- `sensor.irradiance_forge_yield_today` – Ertrag heute (kWh)
+- `sensor.irradiance_forge_yield_remaining_today` – Rest-Ertrag heute (kWh)
+- `sensor.irradiance_forge_yield_tomorrow` – Ertrag morgen (kWh)
+- `sensor.irradiance_forge_yield_day_3` – Ertrag übermorgen (kWh)
+- `sensor.irradiance_forge_power_now` – aktuelle Leistung (W)
+
+WR-Limit leer lassen für den unbegrenzten Modulertrag – ideal für **DC-gekoppelte Heimspeicher** (Marstek B2500, Anker Solix, Zendure SolarFlow …), die direkt mit der unbegrenzten Modulleistung laden. Bei ausreichend dimensioniertem DC-Speicher das WR-Limit weglassen, denn dann begrenzt die Speichermenge und nicht der Wechselrichter. Ist ein WR-Limit gesetzt, werden dieselben 5 Sensoren für die AC-Abregelung auf das Limit gekappt.
 
 Die Entity-IDs bleiben immer englisch, die Anzeigenamen (`name`) sind übersetzt. Integrierte Sprachen: **DE · EN · NL · FR · ES · IT** – mit automatischer Browser-Spracherkennung und sofort umschaltender Oberfläche.
 
@@ -96,7 +93,7 @@ Die Entity-IDs bleiben immer englisch, die Anzeigenamen (`name`) sind übersetzt
    ```
 3. Die Datei als `config/packages/irradiance_forge.yaml` speichern (Endung `.yaml`, nicht `.yml`). Unter Home Assistant OS installierst du `File editor` oder `Studio Code Server` über **Einstellungen → Apps → App Store**; `File editor` zeigt `/config` als `/homeassistant` an – beide Pfade meinen denselben Ordner, lege also kein verschachteltes `/homeassistant/config/packages/` an.
 4. Die Konfiguration unter **Einstellungen → Werkzeuge → YAML** prüfen und Home Assistant anschließend unter **Einstellungen → System → Neustart** vollständig neu starten. Ein vollständiger Neustart ist erforderlich, wenn `homeassistant: packages:` erstmals ergänzt wird oder neue `rest:`-Sensoren hinzukommen – ein reines Neuladen der YAML-Konfiguration genügt dann nicht.
-5. Nach `irradiance_forge` filtern unter **Einstellungen → Werkzeuge → Zustände**: Dort erscheinen 5 Template-Sensoren (bzw. 10, sobald mindestens ein Feld ein WR-Limit hat) plus 1 Raw-Sensor `sensor.irradiance_forge_raw_<n>` je eindeutigem (Neigung, Azimut)-Paar. Nutze das eingebaute Feld **Filter entities** („Entitäten filtern“) statt `Ctrl+F` im Browser, da die Zustände-Tabelle virtualisiert ist; alternativ öffnet `c` die Schnellleiste.
+5. Nach `irradiance_forge` filtern unter **Einstellungen → Werkzeuge → Zustände**: Dort erscheinen 5 Template-Sensoren plus 1 Raw-Sensor `sensor.irradiance_forge_raw_<n>` je eindeutigem (Neigung, Azimut)-Paar. Nutze das eingebaute Feld **Filter entities** („Entitäten filtern“) statt `Ctrl+F` im Browser, da die Zustände-Tabelle virtualisiert ist; alternativ öffnet `c` die Schnellleiste.
 
 ### Datenquelle & Attribution
 

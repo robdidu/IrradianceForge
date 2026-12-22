@@ -236,14 +236,7 @@ svg.chart line.grid{stroke:var(--border);stroke-width:1}
 </main>
 <section class="kofi-section" aria-labelledby="kofiTitle">
   <h2 id="kofiTitle" data-i18n="kofiTitle"></h2>
-  <iframe
-    id="kofiframe"
-    src="https://ko-fi.com"
-    style="border:none;width:100%;padding:4px;background:#f9f9f9;"
-    height="712"
-    title="robdidu on Ko-fi"
-    loading="lazy"
-  ></iframe>
+  <iframe id='kofiframe' src='https://ko-fi.com/robdidu/?hidefeed=true&widget=true&embed=true&preview=true' style='border:none;width:100%;padding:4px;background:#f9f9f9;' height='712' title='robdidu'></iframe>
   <p class="kofi-fallback">
     <a id="kofiLink" href="https://ko-fi.com" target="_blank" rel="noopener noreferrer" data-i18n="kofiFallback"></a>
   </p>
@@ -296,7 +289,7 @@ de:{
   azimuth:"Ausrichtung / Azimut in Grad (−180 … +180)",
   azHint:"Nordhalbkugel: Süd = 0°, Ost = −90°, West = +90°, Nord = ±180°. Auf der Südhalbkugel ist Norden 0° – dort entsprechend um 180° verschieben (eigener Süden = ±180°).",
   quickEast:"Ost", quickSouth:"Süd", quickWest:"West", quickNorth:"Nord",
-  inverterLimit:"WR-Limit / Clipping in Watt (optional)", inverterHint:"Optional – nur für AC-Direkteinspeisung relevant. Erzeugt zusätzliche System-Sensoren inkl. Abregelung; unbegrenzte Modul-Erträge für DC-Speicher werden immer berechnet. Leer lassen = kein Limit.",
+  inverterLimit:"WR-Limit / Clipping in Watt (optional)", inverterHint:"Nur nötig, wenn die Peak-Leistung die Leistung des Wechselrichters deutlich übersteigt und kein DC-Speicher installiert ist. Diese Einstellung limitiert den maximalen Ertrag pro Stunde entsprechend der Wechselrichter Leistung.",
   shading:"Verschattung", shadeBefore:"Verschattet vor", shadeAfter:"Verschattet ab",
   shadeFactor:"Reststrahlung bei Schatten in %",
   shadeHint:"Außerhalb der Verschattungszeiten scheint die Sonne voll; innerhalb gilt der Reststrahlungs-Faktor (nur Diffuslicht).",
@@ -320,7 +313,7 @@ de:{
   <li>In <code>/config/configuration.yaml</code> ergänzen (falls noch nicht vorhanden):<pre><code>homeassistant:
   packages: !include_dir_named packages</code></pre></li>
   <li>Die Konfiguration unter <b>Einstellungen → Werkzeuge → YAML</b> prüfen und Home Assistant anschließend unter <b>Einstellungen → System → Neustart</b> vollständig neu starten. Ein vollständiger Neustart ist erforderlich, wenn <code>homeassistant: packages:</code> erstmals in <code>configuration.yaml</code> ergänzt wird oder neue <code>rest:</code>-Sensoren hinzukommen – ein reines Neuladen der YAML-Konfiguration genügt dann nicht.</li>
-  <li>Nach <code>irradiance_forge</code> filtern unter <b>Einstellungen → Werkzeuge → Zustände</b> zeigt 5 Template-Sensoren (bzw. 10, sobald mindestens ein Feld ein WR-Limit hat) plus 1 Raw-Sensor <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> je eindeutigem (Neigung, Azimut)-Paar – fertig! Nutze dort das eingebaute Feld <b>Filter entities</b> („Entitäten filtern“) statt <code>Ctrl+F</code> im Browser, da die Zustände-Tabelle virtualisiert ist; alternativ öffnet <code>c</code> die Schnellleiste.</li>
+  <li>Nach <code>irradiance_forge</code> filtern unter <b>Einstellungen → Werkzeuge → Zustände</b> zeigt 5 Template-Sensoren plus 1 Raw-Sensor <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> je eindeutigem (Neigung, Azimut)-Paar – fertig! Nutze dort das eingebaute Feld <b>Filter entities</b> („Entitäten filtern“) statt <code>Ctrl+F</code> im Browser, da die Zustände-Tabelle virtualisiert ist; alternativ öffnet <code>c</code> die Schnellleiste.</li>
   </ol>`,
   guideDockerTitle:"Docker (Container)",
   guideDockerBody:`<ol>
@@ -330,7 +323,7 @@ de:{
   packages: !include_dir_named packages</code></pre></li>
   <li>Konfiguration prüfen: <code>docker exec &lt;container&gt; hass --script check_config</code></li>
   <li>Container neu starten: <code>docker restart &lt;container&gt;</code>. Ein vollständiger Neustart ist erforderlich, wenn <code>homeassistant: packages:</code> erstmals ergänzt wird oder neue <code>rest:</code>-Sensoren hinzukommen – ein reines YAML-Reload genügt nicht.</li>
-  <li>Nach <code>irradiance_forge</code> filtern unter <b>Einstellungen → Werkzeuge → Zustände</b> zeigt 5 Template-Sensoren (bzw. 10, sobald mindestens ein Feld ein WR-Limit hat) plus 1 Raw-Sensor <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> je eindeutigem (Neigung, Azimut)-Paar – fertig! Nutze dort das eingebaute Feld <b>Filter entities</b> („Entitäten filtern“) statt <code>Ctrl+F</code> im Browser, da die Zustände-Tabelle virtualisiert ist; alternativ öffnet <code>c</code> die Schnellleiste.</li>
+  <li>Nach <code>irradiance_forge</code> filtern unter <b>Einstellungen → Werkzeuge → Zustände</b> zeigt 5 Template-Sensoren plus 1 Raw-Sensor <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> je eindeutigem (Neigung, Azimut)-Paar – fertig! Nutze dort das eingebaute Feld <b>Filter entities</b> („Entitäten filtern“) statt <code>Ctrl+F</code> im Browser, da die Zustände-Tabelle virtualisiert ist; alternativ öffnet <code>c</code> die Schnellleiste.</li>
   </ol>`,
   guideBareTitle:"Bare-Metal (Core / Python venv)",
   guideBareBody:`<ol>
@@ -341,7 +334,7 @@ de:{
   packages: !include_dir_named packages</code></pre></li>
   <li>Konfiguration mit der virtuellen Umgebung prüfen – <code>hass</code> liegt normalerweise nicht im globalen <code>PATH</code> (Beispiel: <code>/srv/homeassistant/bin/hass</code>): <code>&lt;venv&gt;/bin/hass --script check_config -c &lt;config-dir&gt;</code></li>
   <li>Den Home-Assistant-Dienst neu starten (Unit-Namen ggf. anpassen): <code>sudo systemctl restart home-assistant@homeassistant</code>. Ein vollständiger Neustart ist erforderlich, wenn <code>homeassistant: packages:</code> erstmals ergänzt wird oder neue <code>rest:</code>-Sensoren hinzukommen – ein reines YAML-Reload genügt nicht.</li>
-  <li>Nach <code>irradiance_forge</code> filtern unter <b>Einstellungen → Werkzeuge → Zustände</b> zeigt 5 Template-Sensoren (bzw. 10, sobald mindestens ein Feld ein WR-Limit hat) plus 1 Raw-Sensor <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> je eindeutigem (Neigung, Azimut)-Paar – fertig! Nutze dort das eingebaute Feld <b>Filter entities</b> („Entitäten filtern“) statt <code>Ctrl+F</code> im Browser, da die Zustände-Tabelle virtualisiert ist; alternativ öffnet <code>c</code> die Schnellleiste.</li>
+  <li>Nach <code>irradiance_forge</code> filtern unter <b>Einstellungen → Werkzeuge → Zustände</b> zeigt 5 Template-Sensoren plus 1 Raw-Sensor <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> je eindeutigem (Neigung, Azimut)-Paar – fertig! Nutze dort das eingebaute Feld <b>Filter entities</b> („Entitäten filtern“) statt <code>Ctrl+F</code> im Browser, da die Zustände-Tabelle virtualisiert ist; alternativ öffnet <code>c</code> die Schnellleiste.</li>
   </ol>`,
   errCoords:"Bitte gültige Koordinaten eingeben (Breite −90…90, Länge −180…180).",
   errFields:"Mindestens ein Modulfeld mit Leistung > 0 anlegen.",
@@ -377,7 +370,7 @@ en:{
   azimuth:"Orientation / azimuth in degrees (−180 … +180)",
   azHint:"Northern hemisphere: South = 0°, East = −90°, West = +90°, North = ±180°. On the southern hemisphere north is 0° – shift by 180° there (own south = ±180°).",
   quickEast:"East", quickSouth:"South", quickWest:"West", quickNorth:"North",
-  inverterLimit:"Inverter limit / clipping in watts (optional)", inverterHint:"Optional – only relevant for direct AC feed-in. Creates extra system sensors including clipping; unlimited module yields for DC-coupled storage are always calculated. Leave empty = no limit.",
+  inverterLimit:"Inverter limit / clipping in watts (optional)", inverterHint:"Only needed if the peak power significantly exceeds the inverter's rated power and no DC storage is installed. This setting limits the maximum hourly yield to the inverter power.",
   shading:"Shading", shadeBefore:"Shaded before", shadeAfter:"Shaded from",
   shadeFactor:"Residual irradiance when shaded in %",
   shadeHint:"Outside the shading window the sun shines fully; inside it the residual factor applies (diffuse light only).",
@@ -401,7 +394,7 @@ en:{
   <li>Add the following to <code>/config/configuration.yaml</code> (if not already present):<pre><code>homeassistant:
   packages: !include_dir_named packages</code></pre></li>
   <li>Validate the configuration under <b>Settings → Tools → YAML</b>, then restart Home Assistant under <b>Settings → System → Restart</b>. A full restart is required when adding <code>homeassistant: packages:</code> to <code>configuration.yaml</code> for the first time and whenever new <code>rest:</code> sensors are added – reloading all YAML configuration alone is not sufficient.</li>
-  <li>Filtering <b>Settings → Tools → States</b> for <code>irradiance_forge</code> shows 5 template sensors (or 10 when at least one field has an inverter limit) plus 1 raw sensor <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> per unique (tilt, azimuth) pair – done! Use the built-in <b>Filter entities</b> field instead of browser <code>Ctrl+F</code> (the States table is virtualized); pressing <code>c</code> opens the quick bar as an alternative.</li>
+  <li>Filtering <b>Settings → Tools → States</b> for <code>irradiance_forge</code> shows 5 template sensors plus 1 raw sensor <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> per unique (tilt, azimuth) pair – done! Use the built-in <b>Filter entities</b> field instead of browser <code>Ctrl+F</code> (the States table is virtualized); pressing <code>c</code> opens the quick bar as an alternative.</li>
   </ol>`,
   guideDockerTitle:"Docker (Container)",
   guideDockerBody:`<ol>
@@ -411,7 +404,7 @@ en:{
   packages: !include_dir_named packages</code></pre></li>
   <li>Validate the configuration: <code>docker exec &lt;container&gt; hass --script check_config</code></li>
   <li>Restart the container: <code>docker restart &lt;container&gt;</code>. A full restart is required when adding <code>homeassistant: packages:</code> for the first time and whenever new <code>rest:</code> sensors are added – reloading YAML alone is not sufficient.</li>
-  <li>Filtering <b>Settings → Tools → States</b> for <code>irradiance_forge</code> shows 5 template sensors (or 10 when at least one field has an inverter limit) plus 1 raw sensor <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> per unique (tilt, azimuth) pair – done! Use the built-in <b>Filter entities</b> field instead of browser <code>Ctrl+F</code> (the States table is virtualized); pressing <code>c</code> opens the quick bar as an alternative.</li>
+  <li>Filtering <b>Settings → Tools → States</b> for <code>irradiance_forge</code> shows 5 template sensors plus 1 raw sensor <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> per unique (tilt, azimuth) pair – done! Use the built-in <b>Filter entities</b> field instead of browser <code>Ctrl+F</code> (the States table is virtualized); pressing <code>c</code> opens the quick bar as an alternative.</li>
   </ol>`,
   guideBareTitle:"Bare-Metal (Core / Python venv)",
   guideBareBody:`<ol>
@@ -422,7 +415,7 @@ en:{
   packages: !include_dir_named packages</code></pre></li>
   <li>Validate the configuration using the virtualenv binary (e.g. <code>/srv/homeassistant/bin/hass</code>), since <code>hass</code> is normally not on the global <code>PATH</code>: <code>&lt;venv&gt;/bin/hass --script check_config -c &lt;config-dir&gt;</code></li>
   <li>Restart the Home Assistant systemd service (adjust the unit name if needed): <code>sudo systemctl restart home-assistant@homeassistant</code>. A full restart is required when adding <code>homeassistant: packages:</code> for the first time and whenever new <code>rest:</code> sensors are added – reloading YAML alone is not sufficient.</li>
-  <li>Filtering <b>Settings → Tools → States</b> for <code>irradiance_forge</code> shows 5 template sensors (or 10 when at least one field has an inverter limit) plus 1 raw sensor <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> per unique (tilt, azimuth) pair – done! Use the built-in <b>Filter entities</b> field instead of browser <code>Ctrl+F</code> (the States table is virtualized); pressing <code>c</code> opens the quick bar as an alternative.</li>
+  <li>Filtering <b>Settings → Tools → States</b> for <code>irradiance_forge</code> shows 5 template sensors plus 1 raw sensor <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> per unique (tilt, azimuth) pair – done! Use the built-in <b>Filter entities</b> field instead of browser <code>Ctrl+F</code> (the States table is virtualized); pressing <code>c</code> opens the quick bar as an alternative.</li>
   </ol>`,
   errCoords:"Please enter valid coordinates (latitude −90…90, longitude −180…180).",
   errFields:"Create at least one PV field with power > 0.",
@@ -458,7 +451,7 @@ nl:{
   azimuth:"Oriëntatie / azimuth in graden (−180 … +180)",
   azHint:"Noordelijk halfrond: Zuid = 0°, Oost = −90°, West = +90°, Noord = ±180°. Op het zuidelijk halfrond is noord 0° – verschuif daar met 180° (eigen zuid = ±180°).",
   quickEast:"Oost", quickSouth:"Zuid", quickWest:"West", quickNorth:"Noord",
-  inverterLimit:"Omvormerlimiet / clipping in watt (optioneel)", inverterHint:"Optioneel – alleen relevant voor directe AC-injectie. Genereert extra systeemsensoren inclusief clipping; onbeperkte module-opbrengsten voor DC-gekoppelde opslag worden altijd berekend. Leeg laten = geen limiet.",
+  inverterLimit:"Omvormerlimiet / clipping in watt (optioneel)", inverterHint:"Alleen nodig als het piekvermogen het vermogen van de omvormer ruim overschrijdt en er geen DC-opslag is geïnstalleerd. Deze instelling beperkt de maximale opbrengst per uur tot het omvormervermogen.",
   shading:"Schaduw", shadeBefore:"Schaduw vóór", shadeAfter:"Schaduw vanaf",
   shadeFactor:"Resterende instraling bij schaduw in %",
   shadeHint:"Buiten het schaduwvenster schijnt de zon volledig; binnenin geldt de restfactor (alleen diffuus licht).",
@@ -482,7 +475,7 @@ nl:{
   <li>Voeg het volgende toe aan <code>/config/configuration.yaml</code> (indien nog niet aanwezig):<pre><code>homeassistant:
   packages: !include_dir_named packages</code></pre></li>
   <li>Controleer de configuratie onder <b>Instellingen → Hulpmiddelen → YAML</b> en herstart Home Assistant daarna volledig via <b>Instellingen → Systeem → Herstarten</b>. Een volledige herstart is vereist wanneer <code>homeassistant: packages:</code> voor het eerst wordt toegevoegd of wanneer nieuwe <code>rest:</code>-sensoren worden toegevoegd – alleen de YAML-configuratie herladen is dan niet voldoende.</li>
-  <li>Filteren op <code>irradiance_forge</code> onder <b>Instellingen → Hulpmiddelen → Statussen</b> toont 5 template-sensoren (of 10 zodra ten minste één veld een omvormerlimiet heeft) plus 1 raw-sensor <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> per unieke (helling, azimut)-combinatie – klaar! Gebruik het ingebouwde veld <b>Filter entities</b> („Entiteiten filteren“) in plaats van <code>Ctrl+F</code> in de browser, omdat de Statussen-tabel gevirtualiseerd is; met <code>c</code> open je de snelbalk als alternatief.</li>
+  <li>Filteren op <code>irradiance_forge</code> onder <b>Instellingen → Hulpmiddelen → Statussen</b> toont 5 template-sensoren plus 1 raw-sensor <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> per unieke (helling, azimut)-combinatie – klaar! Gebruik het ingebouwde veld <b>Filter entities</b> („Entiteiten filteren“) in plaats van <code>Ctrl+F</code> in de browser, omdat de Statussen-tabel gevirtualiseerd is; met <code>c</code> open je de snelbalk als alternatief.</li>
   </ol>`,
   guideDockerTitle:"Docker (Container)",
   guideDockerBody:`<ol>
@@ -492,7 +485,7 @@ nl:{
   packages: !include_dir_named packages</code></pre></li>
   <li>Controleer de configuratie: <code>docker exec &lt;container&gt; hass --script check_config</code></li>
   <li>Herstart de container: <code>docker restart &lt;container&gt;</code>. Een volledige herstart is vereist wanneer <code>homeassistant: packages:</code> voor het eerst wordt toegevoegd of wanneer nieuwe <code>rest:</code>-sensoren worden toegevoegd – alleen YAML herladen is niet voldoende.</li>
-  <li>Filteren op <code>irradiance_forge</code> onder <b>Instellingen → Hulpmiddelen → Statussen</b> toont 5 template-sensoren (of 10 zodra ten minste één veld een omvormerlimiet heeft) plus 1 raw-sensor <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> per unieke (helling, azimut)-combinatie – klaar! Gebruik het ingebouwde veld <b>Filter entities</b> („Entiteiten filteren“) in plaats van <code>Ctrl+F</code> in de browser, omdat de Statussen-tabel gevirtualiseerd is; met <code>c</code> open je de snelbalk als alternatief.</li>
+  <li>Filteren op <code>irradiance_forge</code> onder <b>Instellingen → Hulpmiddelen → Statussen</b> toont 5 template-sensoren plus 1 raw-sensor <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> per unieke (helling, azimut)-combinatie – klaar! Gebruik het ingebouwde veld <b>Filter entities</b> („Entiteiten filteren“) in plaats van <code>Ctrl+F</code> in de browser, omdat de Statussen-tabel gevirtualiseerd is; met <code>c</code> open je de snelbalk als alternatief.</li>
   </ol>`,
   guideBareTitle:"Bare-Metal (Core / Python venv)",
   guideBareBody:`<ol>
@@ -503,7 +496,7 @@ nl:{
   packages: !include_dir_named packages</code></pre></li>
   <li>Controleer de configuratie met de virtualenv-binary – <code>hass</code> staat meestal niet in de globale <code>PATH</code> (bijv. <code>/srv/homeassistant/bin/hass</code>): <code>&lt;venv&gt;/bin/hass --script check_config -c &lt;config-dir&gt;</code></li>
   <li>Herstart de systemd-service van Home Assistant (pas indien nodig de unitnaam aan): <code>sudo systemctl restart home-assistant@homeassistant</code>. Een volledige herstart is vereist wanneer <code>homeassistant: packages:</code> voor het eerst wordt toegevoegd of wanneer nieuwe <code>rest:</code>-sensoren worden toegevoegd – alleen YAML herladen is niet voldoende.</li>
-  <li>Filteren op <code>irradiance_forge</code> onder <b>Instellingen → Hulpmiddelen → Statussen</b> toont 5 template-sensoren (of 10 zodra ten minste één veld een omvormerlimiet heeft) plus 1 raw-sensor <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> per unieke (helling, azimut)-combinatie – klaar! Gebruik het ingebouwde veld <b>Filter entities</b> („Entiteiten filteren“) in plaats van <code>Ctrl+F</code> in de browser, omdat de Statussen-tabel gevirtualiseerd is; met <code>c</code> open je de snelbalk als alternatief.</li>
+  <li>Filteren op <code>irradiance_forge</code> onder <b>Instellingen → Hulpmiddelen → Statussen</b> toont 5 template-sensoren plus 1 raw-sensor <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> per unieke (helling, azimut)-combinatie – klaar! Gebruik het ingebouwde veld <b>Filter entities</b> („Entiteiten filteren“) in plaats van <code>Ctrl+F</code> in de browser, omdat de Statussen-tabel gevirtualiseerd is; met <code>c</code> open je de snelbalk als alternatief.</li>
   </ol>`,
   errCoords:"Voer geldige coördinaten in (breedte −90…90, lengte −180…180).",
   errFields:"Maak minimaal één PV-veld met vermogen > 0 aan.",
@@ -539,7 +532,7 @@ fr:{
   azimuth:"Orientation / azimut en degrés (−180 … +180)",
   azHint:"Hémisphère nord : Sud = 0°, Est = −90°, Ouest = +90°, Nord = ±180°. Dans l'hémisphère sud, le nord est 0° – décaler de 180° (sud propre = ±180°).",
   quickEast:"Est", quickSouth:"Sud", quickWest:"Ouest", quickNorth:"Nord",
-  inverterLimit:"Limite onduleur / clipping en watts (facultatif)", inverterHint:"Facultatif – pertinent uniquement pour l'injection AC directe. Crée des capteurs système supplémentaires avec écrêtage ; les productions module illimitées pour le stockage DC sont toujours calculées. Laisser vide = aucune limite.",
+  inverterLimit:"Limite onduleur / clipping en watts (facultatif)", inverterHint:"Nécessaire uniquement si la puissance crête dépasse nettement la puissance de l'onduleur et qu'aucun stockage DC n'est installé. Ce réglage limite la production horaire maximale à la puissance de l'onduleur.",
   shading:"Ombrage", shadeBefore:"Ombré avant", shadeAfter:"Ombré à partir de",
   shadeFactor:"Irradiance résiduelle à l'ombre en %",
   shadeHint:"En dehors de la fenêtre d'ombrage, le soleil brille pleinement ; à l'intérieur, le facteur résiduel s'applique (lumière diffuse uniquement).",
@@ -563,7 +556,7 @@ fr:{
   <li>Ajoutez ce qui suit dans <code>/config/configuration.yaml</code> (s'il n'y figure pas déjà) :<pre><code>homeassistant:
   packages: !include_dir_named packages</code></pre></li>
   <li>Validez la configuration dans <b>Paramètres → Outils → YAML</b>, puis redémarrez complètement Home Assistant via <b>Paramètres → Système → Redémarrer</b>. Un redémarrage complet est nécessaire lors du premier ajout de <code>homeassistant: packages:</code> dans <code>configuration.yaml</code> et à chaque ajout de nouveaux capteurs <code>rest:</code> – recharger toute la configuration YAML ne suffit alors pas.</li>
-  <li>Un filtre sur <code>irradiance_forge</code> dans <b>Paramètres → Outils → États</b> affiche 5 capteurs template (ou 10 dès qu'au moins un champ a une limite d'onduleur) plus 1 capteur brut <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> par paire unique (inclinaison, azimut) – terminé ! Utilisez le champ intégré <b>Filter entities</b> (« Filtrer les entités ») plutôt que <code>Ctrl+F</code> du navigateur, car la table États est virtualisée ; la touche <code>c</code> ouvre la barre rapide en alternative.</li>
+  <li>Un filtre sur <code>irradiance_forge</code> dans <b>Paramètres → Outils → États</b> affiche 5 capteurs template plus 1 capteur brut <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> par paire unique (inclinaison, azimut) – terminé ! Utilisez le champ intégré <b>Filter entities</b> (« Filtrer les entités ») plutôt que <code>Ctrl+F</code> du navigateur, car la table États est virtualisée ; la touche <code>c</code> ouvre la barre rapide en alternative.</li>
   </ol>`,
   guideDockerTitle:"Docker (Container)",
   guideDockerBody:`<ol>
@@ -573,7 +566,7 @@ fr:{
   packages: !include_dir_named packages</code></pre></li>
   <li>Validez la configuration : <code>docker exec &lt;container&gt; hass --script check_config</code></li>
   <li>Redémarrez le conteneur : <code>docker restart &lt;container&gt;</code>. Un redémarrage complet est nécessaire lors du premier ajout de <code>homeassistant: packages:</code> et à chaque ajout de nouveaux capteurs <code>rest:</code> – recharger le YAML ne suffit pas.</li>
-  <li>Un filtre sur <code>irradiance_forge</code> dans <b>Paramètres → Outils → États</b> affiche 5 capteurs template (ou 10 dès qu'au moins un champ a une limite d'onduleur) plus 1 capteur brut <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> par paire unique (inclinaison, azimut) – terminé ! Utilisez le champ intégré <b>Filter entities</b> (« Filtrer les entités ») plutôt que <code>Ctrl+F</code> du navigateur, car la table États est virtualisée ; la touche <code>c</code> ouvre la barre rapide en alternative.</li>
+  <li>Un filtre sur <code>irradiance_forge</code> dans <b>Paramètres → Outils → États</b> affiche 5 capteurs template plus 1 capteur brut <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> par paire unique (inclinaison, azimut) – terminé ! Utilisez le champ intégré <b>Filter entities</b> (« Filtrer les entités ») plutôt que <code>Ctrl+F</code> du navigateur, car la table États est virtualisée ; la touche <code>c</code> ouvre la barre rapide en alternative.</li>
   </ol>`,
   guideBareTitle:"Bare-Metal (Core / Python venv)",
   guideBareBody:`<ol>
@@ -584,7 +577,7 @@ fr:{
   packages: !include_dir_named packages</code></pre></li>
   <li>Validez la configuration avec le binaire de l'environnement virtuel – <code>hass</code> n'est généralement pas dans le <code>PATH</code> global (par ex. <code>/srv/homeassistant/bin/hass</code>) : <code>&lt;venv&gt;/bin/hass --script check_config -c &lt;config-dir&gt;</code></li>
   <li>Redémarrez le service systemd de Home Assistant (adaptez le nom de l'unité si nécessaire) : <code>sudo systemctl restart home-assistant@homeassistant</code>. Un redémarrage complet est nécessaire lors du premier ajout de <code>homeassistant: packages:</code> et à chaque ajout de nouveaux capteurs <code>rest:</code> – recharger le YAML ne suffit pas.</li>
-  <li>Un filtre sur <code>irradiance_forge</code> dans <b>Paramètres → Outils → États</b> affiche 5 capteurs template (ou 10 dès qu'au moins un champ a une limite d'onduleur) plus 1 capteur brut <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> par paire unique (inclinaison, azimut) – terminé ! Utilisez le champ intégré <b>Filter entities</b> (« Filtrer les entités ») plutôt que <code>Ctrl+F</code> du navigateur, car la table États est virtualisée ; la touche <code>c</code> ouvre la barre rapide en alternative.</li>
+  <li>Un filtre sur <code>irradiance_forge</code> dans <b>Paramètres → Outils → États</b> affiche 5 capteurs template plus 1 capteur brut <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> par paire unique (inclinaison, azimut) – terminé ! Utilisez le champ intégré <b>Filter entities</b> (« Filtrer les entités ») plutôt que <code>Ctrl+F</code> du navigateur, car la table États est virtualisée ; la touche <code>c</code> ouvre la barre rapide en alternative.</li>
   </ol>`,
   errCoords:"Saisissez des coordonnées valides (latitude −90…90, longitude −180…180).",
   errFields:"Créez au moins un champ PV avec une puissance > 0.",
@@ -620,7 +613,7 @@ es:{
   azimuth:"Orientación / acimut en grados (−180 … +180)",
   azHint:"Hemisferio norte: Sur = 0°, Este = −90°, Oeste = +90°, Norte = ±180°. En el hemisferio sur el norte es 0° – desplace 180° (sur propio = ±180°).",
   quickEast:"Este", quickSouth:"Sur", quickWest:"Oeste", quickNorth:"Norte",
-  inverterLimit:"Límite de inversor / clipping en vatios (opcional)", inverterHint:"Opcional – solo relevante para inyección AC directa. Genera sensores de sistema adicionales con recorte; los rendimientos ilimitados del módulo para almacenamiento en DC se calculan siempre. Vacío = sin límite.",
+  inverterLimit:"Límite de inversor / clipping en vatios (opcional)", inverterHint:"Solo es necesario si la potencia pico supera claramente la potencia del inversor y no hay almacenamiento DC instalado. Este ajuste limita la producción máxima por hora a la potencia del inversor.",
   shading:"Sombreado", shadeBefore:"Sombra antes de", shadeAfter:"Sombra a partir de",
   shadeFactor:"Irradiancia residual con sombra en %",
   shadeHint:"Fuera de la ventana de sombra el sol brilla al máximo; dentro se aplica el factor residual (solo luz difusa).",
@@ -644,7 +637,7 @@ es:{
   <li>Añade lo siguiente en <code>/config/configuration.yaml</code> (si aún no está):<pre><code>homeassistant:
   packages: !include_dir_named packages</code></pre></li>
   <li>Valida la configuración en <b>Configuración → Herramientas → YAML</b> y, a continuación, reinicia Home Assistant por completo en <b>Configuración → Sistema → Reiniciar</b>. Es necesario un reinicio completo al añadir <code>homeassistant: packages:</code> a <code>configuration.yaml</code> por primera vez y siempre que se añadan nuevos sensores <code>rest:</code>: recargar toda la configuración YAML no basta.</li>
-  <li>Al filtrar <code>irradiance_forge</code> en <b>Configuración → Herramientas → Estados</b> aparecen 5 sensores de plantilla (o 10 si al menos un campo tiene límite de inversor) más 1 sensor raw <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> por cada par único (inclinación, acimut) – ¡listo! Usa el campo integrado <b>Filter entities</b> («Filtrar entidades») en lugar de <code>Ctrl+F</code> del navegador, porque la tabla de Estados está virtualizada; como alternativa, <code>c</code> abre la barra rápida.</li>
+  <li>Al filtrar <code>irradiance_forge</code> en <b>Configuración → Herramientas → Estados</b> aparecen 5 sensores de plantilla más 1 sensor raw <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> por cada par único (inclinación, acimut) – ¡listo! Usa el campo integrado <b>Filter entities</b> («Filtrar entidades») en lugar de <code>Ctrl+F</code> del navegador, porque la tabla de Estados está virtualizada; como alternativa, <code>c</code> abre la barra rápida.</li>
   </ol>`,
   guideDockerTitle:"Docker (Container)",
   guideDockerBody:`<ol>
@@ -654,7 +647,7 @@ es:{
   packages: !include_dir_named packages</code></pre></li>
   <li>Valida la configuración: <code>docker exec &lt;container&gt; hass --script check_config</code></li>
   <li>Reinicia el contenedor: <code>docker restart &lt;container&gt;</code>. Es necesario un reinicio completo al añadir <code>homeassistant: packages:</code> por primera vez y siempre que se añadan nuevos sensores <code>rest:</code>: recargar el YAML no basta.</li>
-  <li>Al filtrar <code>irradiance_forge</code> en <b>Configuración → Herramientas → Estados</b> aparecen 5 sensores de plantilla (o 10 si al menos un campo tiene límite de inversor) más 1 sensor raw <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> por cada par único (inclinación, acimut) – ¡listo! Usa el campo integrado <b>Filter entities</b> («Filtrar entidades») en lugar de <code>Ctrl+F</code> del navegador, porque la tabla de Estados está virtualizada; como alternativa, <code>c</code> abre la barra rápida.</li>
+  <li>Al filtrar <code>irradiance_forge</code> en <b>Configuración → Herramientas → Estados</b> aparecen 5 sensores de plantilla más 1 sensor raw <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> por cada par único (inclinación, acimut) – ¡listo! Usa el campo integrado <b>Filter entities</b> («Filtrar entidades») en lugar de <code>Ctrl+F</code> del navegador, porque la tabla de Estados está virtualizada; como alternativa, <code>c</code> abre la barra rápida.</li>
   </ol>`,
   guideBareTitle:"Bare-Metal (Core / Python venv)",
   guideBareBody:`<ol>
@@ -665,7 +658,7 @@ es:{
   packages: !include_dir_named packages</code></pre></li>
   <li>Valida la configuración con el binario del entorno virtual – <code>hass</code> normalmente no está en el <code>PATH</code> global (por ejemplo, <code>/srv/homeassistant/bin/hass</code>): <code>&lt;venv&gt;/bin/hass --script check_config -c &lt;config-dir&gt;</code></li>
   <li>Reinicia el servicio systemd de Home Assistant (ajusta el nombre de la unidad si es necesario): <code>sudo systemctl restart home-assistant@homeassistant</code>. Es necesario un reinicio completo al añadir <code>homeassistant: packages:</code> por primera vez y siempre que se añadan nuevos sensores <code>rest:</code>: recargar el YAML no basta.</li>
-  <li>Al filtrar <code>irradiance_forge</code> en <b>Configuración → Herramientas → Estados</b> aparecen 5 sensores de plantilla (o 10 si al menos un campo tiene límite de inversor) más 1 sensor raw <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> por cada par único (inclinación, acimut) – ¡listo! Usa el campo integrado <b>Filter entities</b> («Filtrar entidades») en lugar de <code>Ctrl+F</code> del navegador, porque la tabla de Estados está virtualizada; como alternativa, <code>c</code> abre la barra rápida.</li>
+  <li>Al filtrar <code>irradiance_forge</code> en <b>Configuración → Herramientas → Estados</b> aparecen 5 sensores de plantilla más 1 sensor raw <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> por cada par único (inclinación, acimut) – ¡listo! Usa el campo integrado <b>Filter entities</b> («Filtrar entidades») en lugar de <code>Ctrl+F</code> del navegador, porque la tabla de Estados está virtualizada; como alternativa, <code>c</code> abre la barra rápida.</li>
   </ol>`,
   errCoords:"Introduce coordenadas válidas (latitud −90…90, longitud −180…180).",
   errFields:"Crea al menos un campo FV con potencia > 0.",
@@ -701,7 +694,7 @@ it:{
   azimuth:"Orientamento / azimut in gradi (−180 … +180)",
   azHint:"Emisfero nord: Sud = 0°, Est = −90°, Ovest = +90°, Nord = ±180°. Nell'emisfero sud il nord è 0° – spostare di 180° (sud proprio = ±180°).",
   quickEast:"Est", quickSouth:"Sud", quickWest:"Ovest", quickNorth:"Nord",
-  inverterLimit:"Limite inverter / clipping in watt (facoltativo)", inverterHint:"Facoltativo – rilevante solo per l'immissione AC diretta. Genera sensori di sistema aggiuntivi con clipping; le rese illimitate del modulo per lo storage DC sono sempre calcolate. Lasciare vuoto = nessun limite.",
+  inverterLimit:"Limite inverter / clipping in watt (facoltativo)", inverterHint:"Necessario solo se la potenza di picco supera nettamente la potenza dell'inverter e non è installato uno storage DC. Questa impostazione limita la resa massima oraria alla potenza dell'inverter.",
   shading:"Ombreggiamento", shadeBefore:"In ombra prima delle", shadeAfter:"In ombra dalle",
   shadeFactor:"Irradianza residua in ombra in %",
   shadeHint:"Fuori dalla finestra di ombra il sole splende al massimo; dentro si applica il fattore residuo (solo luce diffusa).",
@@ -725,7 +718,7 @@ it:{
   <li>Aggiungi quanto segue in <code>/config/configuration.yaml</code> (se non è già presente):<pre><code>homeassistant:
   packages: !include_dir_named packages</code></pre></li>
   <li>Verifica la configurazione in <b>Impostazioni → Strumenti → YAML</b>, poi riavvia completamente Home Assistant da <b>Impostazioni → Sistema → Riavvia</b>. Un riavvio completo è necessario quando <code>homeassistant: packages:</code> viene aggiunto per la prima volta a <code>configuration.yaml</code> e ogni volta che vengono aggiunti nuovi sensori <code>rest:</code>: ricaricare tutta la configurazione YAML non basta.</li>
-  <li>Filtrando <code>irradiance_forge</code> in <b>Impostazioni → Strumenti → Stati</b> compaiono 5 sensori template (o 10 se almeno un campo ha un limite inverter) più 1 sensore raw <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> per ogni coppia univoca (inclinazione, azimut) – fatto! Usa il campo integrato <b>Filter entities</b> («Filtra entità») invece di <code>Ctrl+F</code> del browser, perché la tabella Stati è virtualizzata; in alternativa <code>c</code> apre la barra rapida.</li>
+  <li>Filtrando <code>irradiance_forge</code> in <b>Impostazioni → Strumenti → Stati</b> compaiono 5 sensori template più 1 sensore raw <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> per ogni coppia univoca (inclinazione, azimut) – fatto! Usa il campo integrato <b>Filter entities</b> («Filtra entità») invece di <code>Ctrl+F</code> del browser, perché la tabella Stati è virtualizzata; in alternativa <code>c</code> apre la barra rapida.</li>
   </ol>`,
   guideDockerTitle:"Docker (Container)",
   guideDockerBody:`<ol>
@@ -735,7 +728,7 @@ it:{
   packages: !include_dir_named packages</code></pre></li>
   <li>Verifica la configurazione: <code>docker exec &lt;container&gt; hass --script check_config</code></li>
   <li>Riavvia il container: <code>docker restart &lt;container&gt;</code>. Un riavvio completo è necessario quando <code>homeassistant: packages:</code> viene aggiunto per la prima volta e ogni volta che vengono aggiunti nuovi sensori <code>rest:</code>: ricaricare YAML non basta.</li>
-  <li>Filtrando <code>irradiance_forge</code> in <b>Impostazioni → Strumenti → Stati</b> compaiono 5 sensori template (o 10 se almeno un campo ha un limite inverter) più 1 sensore raw <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> per ogni coppia univoca (inclinazione, azimut) – fatto! Usa il campo integrato <b>Filter entities</b> («Filtra entità») invece di <code>Ctrl+F</code> del browser, perché la tabella Stati è virtualizzata; in alternativa <code>c</code> apre la barra rapida.</li>
+  <li>Filtrando <code>irradiance_forge</code> in <b>Impostazioni → Strumenti → Stati</b> compaiono 5 sensori template più 1 sensore raw <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> per ogni coppia univoca (inclinazione, azimut) – fatto! Usa il campo integrato <b>Filter entities</b> («Filtra entità») invece di <code>Ctrl+F</code> del browser, perché la tabella Stati è virtualizzata; in alternativa <code>c</code> apre la barra rapida.</li>
   </ol>`,
   guideBareTitle:"Bare-Metal (Core / Python venv)",
   guideBareBody:`<ol>
@@ -746,7 +739,7 @@ it:{
   packages: !include_dir_named packages</code></pre></li>
   <li>Verifica la configurazione con il binario del virtualenv – <code>hass</code> di solito non è nel <code>PATH</code> globale (ad esempio <code>/srv/homeassistant/bin/hass</code>): <code>&lt;venv&gt;/bin/hass --script check_config -c &lt;config-dir&gt;</code></li>
   <li>Riavvia il servizio systemd di Home Assistant (adatta il nome dell'unità se necessario): <code>sudo systemctl restart home-assistant@homeassistant</code>. Un riavvio completo è necessario quando <code>homeassistant: packages:</code> viene aggiunto per la prima volta e ogni volta che vengono aggiunti nuovi sensori <code>rest:</code>: ricaricare YAML non basta.</li>
-  <li>Filtrando <code>irradiance_forge</code> in <b>Impostazioni → Strumenti → Stati</b> compaiono 5 sensori template (o 10 se almeno un campo ha un limite inverter) più 1 sensore raw <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> per ogni coppia univoca (inclinazione, azimut) – fatto! Usa il campo integrato <b>Filter entities</b> («Filtra entità») invece di <code>Ctrl+F</code> del browser, perché la tabella Stati è virtualizzata; in alternativa <code>c</code> apre la barra rapida.</li>
+  <li>Filtrando <code>irradiance_forge</code> in <b>Impostazioni → Strumenti → Stati</b> compaiono 5 sensori template più 1 sensore raw <code>sensor.irradiance_forge_raw_&lt;n&gt;</code> per ogni coppia univoca (inclinazione, azimut) – fatto! Usa il campo integrato <b>Filter entities</b> («Filtra entità») invece di <code>Ctrl+F</code> del browser, perché la tabella Stati è virtualizzata; in alternativa <code>c</code> apre la barra rapida.</li>
   </ol>`,
   errCoords:"Inserisci coordinate valide (latitudine −90…90, longitudine −180…180).",
   errFields:"Crea almeno un campo FV con potenza > 0.",
@@ -763,11 +756,11 @@ it:{
 /* ============================================================
    2. State & DOM-Helfer
    ============================================================ */
-let lang = "en";
-// Ein Beispiel-Modulfeld vorausgefüllt (1000 Wp Balkon-Kraftwerk, Süd, flach)
+let lang = "de";
+// Ein Beispiel-Modulfeld vorausgefüllt (800 Wp, 35° Neigung, ohne WR-Limit)
 let fields = [{
-  name:"Süd Balkon", yieldName:"Balkon", wp:1000, tilt:6, azimuth:0,
-  inverterW:800, shadeBefore:"09:30", shadeAfter:"17:00", shadeFactor:15
+  name:"Süd Balkon", yieldName:"Balkon", wp:800, tilt:35, azimuth:0,
+  inverterW:null, shadeBefore:"", shadeAfter:"", shadeFactor:0
 }];
 
 const $ = id => document.getElementById(id);
@@ -787,8 +780,8 @@ function slug(s){
    und Modulfelder – ohne YAML-Generierung oder API-Call.
    ============================================================ */
 const STATE_KEY = "irradiance_forge_state_v1";
-const defaultFields = ()=>[{ name:"Süd Balkon", yieldName:"Balkon", wp:1000, tilt:6, azimuth:0,
-  inverterW:800, shadeBefore:"09:30", shadeAfter:"17:00", shadeFactor:15 }];
+const defaultFields = ()=>[{ name:"Süd Balkon", yieldName:"Balkon", wp:800, tilt:35, azimuth:0,
+  inverterW:null, shadeBefore:"", shadeAfter:"", shadeFactor:0 }];
 function saveState(){
   try{
     localStorage.setItem(STATE_KEY, JSON.stringify({
@@ -1047,8 +1040,8 @@ function renderFields(){
   }));
 }
 function addField(){
-  fields.push({ name:"", yieldName:"", wp:1000, tilt:30, azimuth:0,
-    inverterW:null, shadeBefore:"", shadeAfter:"", shadeFactor:15 });
+  fields.push({ name:"", yieldName:"", wp:800, tilt:35, azimuth:0,
+    inverterW:null, shadeBefore:"", shadeAfter:"", shadeFactor:0 });
 }
 
 /* ============================================================
@@ -1075,8 +1068,7 @@ function setLang(l){
 function detectLang(){
   const saved = localStorage.getItem("if_lang");
   if(saved && I18N[saved]) return saved;
-  const nav = (navigator.language||"en").slice(0,2).toLowerCase();
-  return I18N[nav] ? nav : "en";
+  return "de";
 }
 
 /* ============================================================
@@ -1178,8 +1170,8 @@ function buildYaml(c){
   // Gemeinsamer Jinja-Rumpf: iteriert Felder + Stunden, wendet
   // Verschattung (minutenbasiert) und – nur bei clip=true – das
   // WR-Limit (Clipping) an.
-  //   clip=false -> Gruppe A: unbegrenzte Modul-Energie (DC-Speicher)
-  //   clip=true  -> Gruppe B: System-Energie inkl. WR-Abregelung
+  //   clip=false -> unbegrenzter Modulertrag (ohne WR-Limit)
+  //   clip=true  -> Ertrag auf das WR-Limit gekappt (dieselben 5 Sensoren)
   // rangeExpr = absolute Stunden-Indizes (heute 0-23, morgen 24-47,
   // Tag 3 = 48-71, "now" = now().hour). mode: "sum" | "power".
   // Datenzugriff: je Feld der Ro-Sensor seiner (tilt,az)-Kombination
@@ -1220,24 +1212,16 @@ function buildYaml(c){
   }
   const nm = I18N[lang].names, pfx = I18N[lang].unitPrefix + " ";
   //Ranges: heute 0-23, verbleibend heute now-23, morgen 24-47, Tag 3 48-71
-  // Gruppe A: unbegrenzte Modul-Erträge (ohne WR-Abregelung) – immer
-  const groupA = [
-    sensor("irradiance_forge_yield_today",    pfx+nm.today,     "today",  jinja("range(0, 24)","sum",false)),
-    sensor("irradiance_forge_yield_remaining_today", pfx+nm.remaining, "energy", jinja("range(now().hour, 24)","sum",false)),
-    sensor("irradiance_forge_yield_tomorrow", pfx+nm.tomorrow,  "energy", jinja("range(24, 48)","sum",false)),
-    sensor("irradiance_forge_yield_day_3",    pfx+nm.day3,      "energy", jinja("range(48, 72)","sum",false)),
-    sensor("irradiance_forge_power_now",      pfx+nm.power,     "p",      jinja("[now().hour]","power",false)),
-  ];
-  // Gruppe B: System-Erträge inkl. WR-Clipping – nur wenn >=1 Limit gesetzt
+  // Immer genau 5 Sensoren; ist bei ≥1 Feld ein WR-Limit gesetzt, werden
+  // genau diese 5 Sensoren direkt auf das Limit gekappt (keine Zusatzgruppe).
   const hasClip = c.fields.some(f=>f.lim>0);
-  const groupB = hasClip ? [
-    sensor("irradiance_forge_system_yield_today",    pfx+nm.sys.today,     "today",  jinja("range(0, 24)","sum",true)),
-    sensor("irradiance_forge_system_yield_remaining_today", pfx+nm.sys.remaining, "energy", jinja("range(now().hour, 24)","sum",true)),
-    sensor("irradiance_forge_system_yield_tomorrow", pfx+nm.sys.tomorrow,  "energy", jinja("range(24, 48)","sum",true)),
-    sensor("irradiance_forge_system_yield_day_3",    pfx+nm.sys.day3,      "energy", jinja("range(48, 72)","sum",true)),
-    sensor("irradiance_forge_system_power_now",      pfx+nm.sys.power,     "p",      jinja("[now().hour]","power",true)),
-  ] : [];
-  const sensors = groupA.concat(groupB).join("\n\n");
+  const sensors = [
+    sensor("irradiance_forge_yield_today",    pfx+nm.today,     "today",  jinja("range(0, 24)","sum",hasClip)),
+    sensor("irradiance_forge_yield_remaining_today", pfx+nm.remaining, "energy", jinja("range(now().hour, 24)","sum",hasClip)),
+    sensor("irradiance_forge_yield_tomorrow", pfx+nm.tomorrow,  "energy", jinja("range(24, 48)","sum",hasClip)),
+    sensor("irradiance_forge_yield_day_3",    pfx+nm.day3,      "energy", jinja("range(48, 72)","sum",hasClip)),
+    sensor("irradiance_forge_power_now",      pfx+nm.power,     "p",      jinja("[now().hour]","power",hasClip)),
+  ].join("\n\n");
 
   return `# =====================================================================
 # IrradianceForge – Home Assistant Package
@@ -1593,9 +1577,9 @@ $("geoBtn").addEventListener("click", ()=>{
    mit Cache- oder Demo-Daten; live wird erst per Button-Klick.
    ============================================================ */
 lang = detectLang();
-// Zeitformat-Standard: 24h (de/nl/fr/es/it-Konvention), 12h für EN;
-// ein gespeicherter Wert (eigener Key oder restaurierter State) gewinnt.
-time12 = lsGet("tfmt", null) ?? (lang==="en");
+// Zeitformat-Standard: 24h; ein gespeicherter Wert (eigener Key oder
+// restaurierter State) gewinnt.
+time12 = lsGet("tfmt", null) ?? false;
 // Zuvor gespeicherten Formularzustand wiederherstellen (Auto-Save)
 restoreState();
 // Beispiel-Feldnamen auf die erkannte Sprache setzen (falls noch nicht geändert)
